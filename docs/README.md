@@ -1,48 +1,104 @@
 # Puqito — web
 
-Interaktívny hero pre e-shop s ručne háčkovanými kabelkami. Fotka kabelky je natiahnutá na deformovateľnú mriežku (PixiJS), takže sa dá hojdať, stláčať, vlniť a „preletieť" do detailu produktu — bez jedinej medzery, v plnom rozlíšení fotky.
+Vanilla JS + CSS + PixiJS 7 static site featuring an interactive handmade crochet bag viewer. The hero uses WebGL (PixiJS `SimplePlane` mesh) with swing physics, yarn recoloring, and size selection. The site includes a shop overlay with filters, product detail view, cart system with Shoptet integration, and brand story/help pages.
 
-Na stránke je aj multi-stránkový systém: Shop s filtrami, Our Story s brand storytellingom a Help s FAQ a kontaktom — všetko ako pevné overlaye cez navbar linky.
+## Quick Start
 
-## Ako to spustiť
-Kvôli prefarbovaniu priadze kód číta pixely fotiek (`getImageData`). To **nefunguje cez `file://`** (prehliadač to zablokuje), preto projekt spusti cez lokálny server:
+### Local Development
+Since the code reads image pixels for yarn recoloring (`getImageData`), it requires a local server (not `file://`):
 
-- **VS Code:** nainštaluj rozšírenie **Live Server** → pravý klik na `index.html` → *Open with Live Server*.
-- alebo v termináli: `npx serve` / `python3 -m http.server` a otvor `http://localhost:...`
+```bash
+python3 -m http.server 8080
+# or
+npx serve
+# or use Live Server extension in VS Code
+```
 
-(Bez servera sa kabelky zobrazia, len prepínanie farieb priadze bude vypnuté — kód to bezpečne ustojí.)
+Then visit `http://localhost:8080`.
 
-## Štruktúra
+### File Structure
 ```
 puqito-web/
-├─ index.html          # kostra stránky (navbar, hero, overlaye, detail)
-├─ css/style.css       # všetky štýly, farby témy v :root, overlay systém
+├─ index.html               # page skeleton (navbar, hero, overlays, detail)
+├─ css/style.css            # all styles, theme colors in :root, overlay system
 ├─ js/
-│  ├─ config.js        # PRODUKTY, paleta priadze, ladiace parametre  ← tu edituješ
-│  ├─ i18n.js          # preklady EN / SK / CZ (vrátane filtrov a stránok)
-│  ├─ hero.js          # logika (mesh, fyzika, fade+slide-up → detail)
-│  ├─ shop.js          # Shop stránka (grid, filtry, meny)
-│  └─ pages.js         # navigácia (Shop, Our Story, Help) + FAQ akordeón
+│  ├─ config.js             # PRODUCTS, yarn palette, tuning, Shoptet config ← edit this
+│  ├─ i18n.js               # translations (EN/SK/CZ for UI, shop filters, pages)
+│  ├─ hero.js               # WebGL mesh, physics (swing, wave, squash), animations
+│  ├─ shop.js               # Shop overlay (product grid, sidebar filters, currency)
+│  ├─ pages.js              # page navigation (Our Story, Help) and FAQ accordion
+│  └─ cart.js               # cart persistence, drawer UI, Shoptet checkout redirect
 ├─ assets/
 │  ├─ logo/puqito.png
-│  └─ bags/*.png       # priehľadné výrezy kabeliek
-└─ docs/               # táto dokumentácia
+│  └─ bags/*.png            # transparent PNG cutouts of bags
+└─ docs/                    # documentation
 ```
 
-## Najčastejšie úpravy
-- **Pridať / zmeniť kabelku:** `js/config.js` → pole `PUQITO.bags` (name, eur, image, url). Obrázok = priehľadné PNG do `assets/bags/`.
-- **Zmeniť farby témy:** `css/style.css` → premenné `:root` (`--bg`, `--brown`, …).
-- **Preklady / jazyky:** `js/i18n.js`.
-- **Doladiť pohyb (hojdanie, vlna, bounce, dive):** `js/config.js` → `PUQITO.settings`. Detaily v `ARCHITECTURE.md`.
-- **Zmeniť obsah Shop/Story/Help:** `index.html` → príslušné `#shop`, `#story`, `#pg-help` sekcie.
+## Common Tasks
 
-## Ďalšie dokumenty
-- `FUNCTIONALITY.md` — čo všetko web robí (z pohľadu používateľa).
-- `ARCHITECTURE.md` — ako to funguje technicky + tabuľka ladiacich parametrov.
-- `SHOPTET.md` — ako to nasadiť na Shoptet.
+### Add or Modify a Product
+Edit `js/config.js`, array `PUQITO.bags`:
+- `name` — display name
+- `eur` — base price (CZK auto-converts via `settings.rate`)
+- `image` — path to transparent PNG
+- `shoptetGuid` — Shoptet product GUID (from Shoptet admin → Products)
+- `desc` — short emotional description
+- `dims` — dimensions for S/M/L sizes
+- `material` — material description
 
-## Poznámky
-- PixiJS sa načítava z CDN (`cdnjs`). Pre offline/produkciu ho môžeš stiahnuť lokálne.
-- Fonty (Fraunces, Space Mono) z Google Fonts.
-- Obrázky sú teraz PNG; pre produkciu odporúčam **WebP** (menšie, rýchlejšie).
-- Navbar zostáva viditeľný na všetkých stránkach vrátane detailu (`inset: 98px 0 0 0`).
+```javascript
+{
+  name: 'Navy Bucket',
+  eur: 78,
+  image: 'assets/bags/navy.png',
+  shoptetGuid: 'abc123def456',  // from Shoptet
+  desc: 'Deep, grounded, effortlessly put-together.',
+  dims: { S: '22 × 20 × 10 cm', M: '26 × 24 × 12 cm', L: '30 × 28 × 14 cm' },
+  material: '100% natural cotton yarn · drawstring closure',
+}
+```
+
+### Customize the Yarn Palette
+Edit `js/config.js`, array `PUQITO.colors`. First entry (id:'orig') is the real photo; others recolor via luminance tinting.
+
+### Tune Physics and Motion
+Edit `js/config.js`, object `PUQITO.settings`. All values are frame-rate independent (DT normalized). See `ARCHITECTURE.md` for detailed parameter reference.
+
+### Configure Shoptet Integration
+Edit `js/config.js`, object `PUQITO.shoptet`:
+```javascript
+PUQITO.shoptet = {
+  storeUrl: 'https://yourdomain.myshoptet.com',  // replace with your store URL
+};
+```
+
+Then set `shoptetGuid` for each bag (found in Shoptet admin). When checkout is clicked, cart.js chains add-to-cart redirects to Shoptet.
+
+### Change Theme Colors
+Edit `css/style.css`, `:root` variables: `--bg`, `--brown`, `--accent`, etc.
+
+### Add Translations
+Edit `js/i18n.js`. Strings for shop filters, page content, and buttons are keyed by language (EN/SK/CZ).
+
+## How It Works (Brief)
+
+- **Hero section:** PixiJS renders a texture-mapped mesh with physics. Interact by swiping/arrows to change bags, clicking to open detail, colors to recolor, sizes to rescale.
+- **Shop:** Sidebar filters (Type, Color, Sort) with 3-column product grid. Clicking a card opens the product detail.
+- **Detail overlay:** Large image, specs, size selector, "Add to cart" button. Smooth fade+slide-up animation from hero.
+- **Cart:** localStorage persistence with drawer UI. Checkout chains Shoptet add-to-cart redirects.
+- **Pages:** Our Story (brand values), Help (FAQ + contact), Privacy/Terms/Shipping (static).
+
+## Tech Stack
+
+- **Vanilla JS** (no framework)
+- **PixiJS 7** (WebGL rendering, CDN-loaded)
+- **CSS Grid/Flexbox** (no Tailwind)
+- **localStorage** (cart state)
+- **Google Fonts** (Satoshi for body, Cormorant Garamond for headings)
+- **No build step** — all files are served directly
+
+## Documentation
+
+- **FUNCTIONALITY.md** — user-facing features and page behavior
+- **ARCHITECTURE.md** — technical deep-dive: mesh system, physics, data flow
+- **SHOPTET.md** — deployment steps for Shoptet platform

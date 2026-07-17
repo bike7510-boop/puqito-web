@@ -1,81 +1,192 @@
-# Architektúra
+# Architecture
 
-## Prečo mesh, nie častice
-Skoršie verzie kreslili fotku ako tisíce farebných bodov. Akýkoľvek pohyb medzi nimi otváral medzery a kazil dojem. Riešenie: fotka je **textúra natiahnutá na mriežku vrcholov** (PixiJS `SimplePlane`). Hýbeme len vrcholmi; GPU medzi nimi textúru dopĺňa, takže plocha je **vždy spojitá, v plnom rozlíšení, bez medzier** — aj počas pohybu.
+## Mesh System
 
-Mriežka má `settings.mesh.vx × vy` vrcholov (default 40×30).
+Instead of animating thousands of particles (which creates gaps), the bag texture is mapped onto a deformable grid: PixiJS `SimplePlane` with `settings.mesh.vx × vy` vertices (default 40×30). We move vertices; the GPU interpolates texture between them, keeping the surface smooth, full-resolution, and gapless even during animation.
 
-## Životný cyklus (hero.js)
-1. **prep(bag)** — načíta fotku a pripraví:
-   - `colorTex` — pôvodná farebná textúra,
-   - `lumaTex` — odtieňová (luminance) textúra pre prefarbovanie,
-   - `alpha` — zmenšená alfa mapa (na detekciu okrajov).
-2. **buildMeta(bag)** — pre každý vrchol spočíta:
-   - `rest` — pokojovú pozíciu v súradniciach textúry,
-   - `flex` — či je vrchol na **okraji** siluety (vlní sa),
-   - `strap` — či patrí k **remienku** (hojdá sa viac),
-   - `hangY` — najvyšší bod siluety = **bod zavesenia** (odtiaľ kabelka visí).
-3. **update()** — každý frame prepíše vrcholy podľa fyziky (nižšie) a zavolá `posBuf.update()`.
+### Texture Layers
 
-## Prefarbovanie priadze (luminance recolor)
-Z každého pixelu sa vezme jas (svetlé/tmavé stehy) a uloží do sivej `lumaTex`. Pri výbere farby sa na `lumaTex` aplikuje `plane.tint` (násobenie farbou priadze). Výsledok = tá istá kabelka v inej priadzi so zachovaným tieňovaním. „Original" = `colorTex` bez tintu.
+Each bag has three textures:
 
-**Defringe** — PNG konce sa prepracúvajú (semi-transparentné okraje sa zmiešajú s bg farbou) aby sa eliminovali šedé artefakty na WebGL.
+1. **colorTex** — original photo
+2. **lumaTex** — luminance-only (greyscale), used for yarn recoloring
+3. **alpha** — downsampled alpha mask for edge detection (determines which vertices can flex/wave)
 
-> Pozn.: číta pixely (`getImageData`) → funguje len cez lokálny server, nie `file://`.
+### Defringe
+PNG edges often have semi-transparent fringes that create grey halos in WebGL. We pre-process edges by blending them with the background color during mesh creation, eliminating artifacts.
 
-## Fyzika (všetko v jednej `update` slučke, s DT normalizáciou)
-Všetky výpočty sú **frame-rate nezávislé** — normalizujú sa faktorom `s = dt*60` (kde `dt` je čas medzi framami).
+## Mesh Lifecycle (hero.js)
 
-- **Hojdanie na remienku (kyvadlo):** uhol `theta` s pružinou ku 0 (gravitácia), miernym zaostávaním za pohybom a jemným trvalým hojdaním; rotuje vrcholy okolo `hangY`. Strop `maxAngle` bráni vyjdeniu z rámu.
-- **Squash bounce:** skalár `squash` (pružina, pokoj = 1). Pri ťuknutí/zmene farby/veľkosti dostane impulz → kabelka sa stlačí k dnu a rozšíri do strán, potom odpruží.
-- **Vlna (vlajka):** pri ťuknutí sa uloží miesto dotyku `wave.cx`; v slučke sa pridá priečna vlna, ktorej amplitúda rastie so vzdialenosťou od dotyku (vzdialenejšia strana plieska viac) a časom doznieva.
-- **Okraj/remienok vlnenie:** jemný nepretržitý pohyb len na `flex`/`strap` vrcholoch; telo stojí.
-- **Prílet:** kabelka sa prisunie zboku (pružina `posX`) a rozhojdá.
-- **Fade + slide-up:** pri „View details" sa hero plynule zmení — rozmaže sa (alpha), slide-up transformácia. Zároveň sa otvorí detail overlay.
+1. **prep(bag)** — Load image and create textures:
+   - `colorTex` — original photo
+   - `lumaTex` — greyscale (for recoloring)
+   - `alpha` — downsampled alpha map
 
-## Umiestnenie a mierka
-`plane.pivot` = bod zavesenia (hore, stred). `plane.scale` = `baseScale × sizeCur × squash`. `plane.y` drží kabelku vertikálne vycentrovanú v hero sekcii. 
+2. **buildMeta(bag)** — For each vertex, compute:
+   - `rest` — resting position in texture coordinates
+   - `flex` — whether vertex is on silhouette edge (can wave)
+   - `strap` — whether vertex belongs to strap (swings more)
+   - `hangY` — topmost silhouette point = suspension point (where bag hangs from)
 
-**Farby (left-center) a veľkosti (bottom-left) sú teraz fixne umiestnené v CSS** — nepohybujú sa s bag. Tým sa zjednoduší kod a vylepší UX.
+3. **update()** — Every frame:
+   - Recalculate vertex positions based on physics (below)
+   - Update mesh position buffer
+   - Re-apply tint/color if yarn color changed
 
-## Ladiace parametre (config.js → PUQITO.settings)
-| Skupina | Kľúč | Význam |
-|---|---|---|
-| (global) | `rate` | EUR → CZK konverzný kurz |
-| (global) | `sizes` | [S, M, L] násobiteľ mierky |
-| mesh | `vx`, `vy` | rozlíšenie warp gridky (default 40×30) |
-| swing | `arrival` | ako silno sa rozhojdá pri prílete |
-| swing | `gravity` | tuhosť návratu do zvislej polohy (väčšie = rýchlejšie kyvy) |
-| swing | `damp` | útlm hojdania (bližšie k 1 = hojdá sa dlhšie) |
-| swing | `idle` | sila trvalého pokojového hojdania |
-| swing | `maxAngle` | tvrdý strop uhla (aby nevyšla z rámu) |
-| swing | `mobileScale` | násobič hojdania na mobile |
-| wave | `amp` | sila plieskania vlny |
-| wave | `speed` | rýchlosť vlnenia |
-| wave | `freq` | koľko vĺn prebehne cez látku |
-| wave | `decay` | ako rýchlo vlna doznie |
-| wave | `life` | max dĺžka vlny (s) |
-| squash | `impulse` | sila stlačenia pri ťuknutí/zmene |
-| squash | `spring` / `damp` | pružina a útlm odrazu |
-| squash | `widen` | koľko sa pri stlačení rozšíri do strán |
-| dive | `duration` | dĺžka fade+slide-up animácie (s) |
-| dive | `zoom` | hĺbka priblíženia |
-| dive | `drop` | posun nadol počas preletu |
+## Yarn Recoloring
 
-Väčšinu sa dá meniť **naživo v konzole prehliadača**, napr. `PUQITO.settings.swing.arrival = 0.06`.
+Luminance tinting preserves stitch shading while changing yarn color:
 
-## Nové funkcie (od poslednej verzie)
-- **Overlay stránky** (`.pg` CSS trieda) — Shop, Our Story, Help sú pevné overlaye, viditeľné cez navbar.
-- **Shop** — filtrable grid (Type, Color, Sort), 3 stĺpce, currency-aware pricing.
-- **Our Story** — brand storytelling + 3 value cards (Handmade, Sustainable, Unique).
-- **Help** — FAQ accordion + 2 contact cards (Email, Instagram).
-- **Fade + slide-up** — clean CSS transition do product detail (niesú na animáciách ako čierna diera).
-- **Defringe** — PNG textúry sa predspracúvajú aby sa eliminovali grey fringe artefakty.
-- **Frame-rate independent** — všetka fyzika je DT normalizovaná.
-- **Direct detail opener** — `window._puqitoOpenDetail(idx)` exponovaná pre shop karty.
+- For each color swatch, we apply `plane.tint` (color multiplication) to `lumaTex`
+- "Original" uses `colorTex` directly (no tint)
+- Result: same bag silhouette, different yarn color, stitches still shaded
 
-## Známe TODO
-- Reálne „Add to cart" (napojenie na e-shop platformu).
-- Fallback (statická fotka) pre zariadenia bez WebGL.
-- Preklady stránok (Shop filter labels, Help FAQ) — základné sú v `i18n.js`.
+**Limitation:** recoloring uses `getImageData()` to analyze pixels, which requires CORS and a local server (not `file://`). Without a server, the feature degrades gracefully—bags display, colors work via CSS only.
+
+## Physics
+
+All calculations are **frame-rate independent** using delta-time normalization: `s = dt * 60` (scaling factor).
+
+### Swing (Pendulum)
+- Bag hangs from `hangY` (top silhouette point)
+- Angle `theta` springs toward zero (gravity)
+- Damping factor `damp` controls decay
+- `arrival` impulse applies when bag enters
+- `maxAngle` hard-stops rotation to prevent off-frame
+- `idle` subtle continuous rocking when at rest
+- `mobileScale` reduces swing on touch devices to keep bag in frame
+
+### Squash & Bounce
+- Scalar `squash` (resting = 1.0)
+- On click or yarn/size change: impulse deforms bag vertically
+- `spring` and `damp` control oscillation
+- `widen` spreads bag horizontally during compression (elastic effect)
+
+### Wave (Flag Effect)
+- On impact: stores contact point `wave.cx`
+- Transverse wave propagates from contact point
+- Amplitude increases with distance from impact
+- `speed`, `freq`, `decay`, `life` parameters control wave shape and fade
+
+### Edge Breathing
+- Gentle continuous movement on `flex`/`strap` vertices (silhouette edges)
+- Main body stays still
+- Creates subtle life without distraction
+
+### Entry Animation (Arrival)
+- When swapping bags: new bag springs in from side (`posX`)
+- Combined with swing impulse for dynamic entrance
+
+### Detail Transition (Fade + Slide-Up)
+- "View details" button triggers smooth CSS animation
+- Hero fades out and slides up
+- Detail overlay fades in from bottom
+- Navbar stays visible throughout
+
+## Positioning & Scaling
+
+- `plane.pivot` — suspension point (top, center)
+- `plane.scale` = `baseScale × sizeCur × squash` (compound scaling)
+- `plane.y` — vertical centering in hero section
+- Mesh rotates around `hangY` during swing
+
+### UI Overlays
+
+Color swatches (left-center) and size buttons (bottom-left) are **fixed in CSS**, not attached to the mesh. This keeps them stable while the bag swings and simplifies layout.
+
+## Tuning Parameters (config.js → PUQITO.settings)
+
+All values are safe to tweak live in the browser console (e.g., `PUQITO.settings.swing.arrival = 0.06`).
+
+| Category | Key | Purpose |
+|----------|-----|---------|
+| (global) | `rate` | EUR → CZK exchange rate |
+| (global) | `sizes` | [S, M, L] scale multipliers |
+| mesh | `vx`, `vy` | vertex grid resolution (default 40×30) |
+| **swing** | `arrival` | entry impulse strength |
+| | `gravity` | spring stiffness toward upright (larger = faster oscillation) |
+| | `damp` | damping factor (closer to 1 = longer swing) |
+| | `idle` | continuous subtle rocking amplitude |
+| | `maxAngle` | hard angle limit (prevents off-frame) |
+| | `mobileScale` | swing reduction on touch devices |
+| **wave** | `amp` | wave amplitude |
+| | `speed` | wave propagation speed |
+| | `freq` | wavelength (oscillations per length) |
+| | `decay` | exponential fade rate |
+| | `life` | max wave duration (seconds) |
+| **squash** | `impulse` | deformation strength on impact/change |
+| | `spring` | bounce stiffness |
+| | `damp` | bounce damping |
+| | `widen` | horizontal expansion during squash |
+| **dive** | `duration` | fade+slide-up animation length (s) |
+| | `zoom` | scale factor toward detail |
+| | `drop` | vertical offset during transition |
+
+## Module Overview
+
+### hero.js
+- PixiJS Application setup (WebGL stage)
+- Mesh creation and animation loop
+- Swing, wave, squash physics
+- Yarn color tinting
+- Navigation (keyboard/touch/arrows)
+- Detail transition (fade + slide-up)
+
+### shop.js
+- Sidebar filter logic (Type, Color, Sort)
+- Product grid rendering
+- Currency-aware pricing
+- Click handlers for detail overlay
+
+### pages.js
+- Page navigation (Our Story, Help, etc.)
+- FAQ accordion
+- Static page content (Privacy, Terms, Shipping)
+
+### cart.js
+- localStorage persistence
+- Cart drawer UI (add/remove/quantity)
+- CustomEvent dispatching ('cart-changed')
+- Cart badge rendering
+- Shoptet checkout redirect chain
+
+### i18n.js
+- Language strings (EN/SK/CZ)
+- Shop filter labels
+- Page content
+- Currency formatting
+
+### config.js
+- Product array (bags)
+- Yarn color palette
+- Shoptet store URL and product GUIDs
+- Physics/motion tuning parameters
+
+## Data Flow
+
+```
+Product Selection
+  ↓
+hero.js: prep() + buildMeta() + animate loop
+  ↓
+User clicks "View details" (Escape or detail overlay → slide-up transition)
+  ↓
+Detail Overlay: loads spec (desc, dims, material)
+  ↓
+User selects size & yarn color, clicks "Add to cart"
+  ↓
+cart.js: add() → save to localStorage → dispatch 'cart-changed'
+  ↓
+Cart drawer updates (badge, item list, total)
+  ↓
+User clicks "Checkout" → cart.js chains Shoptet add-to-cart redirects
+  ↓
+Shoptet: pre-filled cart, user completes checkout
+```
+
+## Known Limitations & Future Work
+
+- No WebGL fallback (static image on old browsers)
+- Yarn recoloring requires CORS + local server (canvas pixel reading)
+- Shoptet GUIDs must be manually set in `config.js`
+- No product variants (size/color only)
