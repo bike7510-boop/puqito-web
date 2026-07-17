@@ -1,0 +1,537 @@
+/* ==========================================================================
+   Puqito — styles
+   Theme tokens live in :root. Change --bg / --brown to re-skin everything.
+   ========================================================================== */
+:root{
+  --bg:#E9DCC6;      /* beige page background            */
+  --bg2:#DFCFB2;     /* darker beige (gradients)         */
+  --ink:#3B2A1D;     /* dark brown text                  */
+  --ink-soft:#6E5A45;/* muted brown text                 */
+  --muted:#A28F77;   /* light brown labels               */
+  --line:rgba(59,42,29,.16);
+  --paper:#F2E8D7;   /* lightest cream (cards)           */
+  --brown:#3B2A1D;   /* brand dark brown (buttons/topbar)*/
+
+  /* ── Brand palette (Puqito corporate identity) ───── */
+  --hot-choc:#5C3317;   /* Hot Chocolate */
+  --burgundy:#7B2035;   /* Burgundy      */
+  --blush:#D4A8A8;      /* Blush Pink    */
+  --cream:#CDB78F;      /* Cream         */
+  --baby-blue:#7AA8C8;  /* Baby Blue     */
+  --dark-green:#2A5C3A; /* Dark Green    */
+  --butter:#D4B84A;     /* Butter Yellow */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Satoshi",system-ui,sans-serif;color:var(--ink);overflow:hidden;
+  display:flex;flex-direction:column;height:100dvh;background:var(--bg)}
+
+/* ---------- announcement bar (scrolling) ---------- */
+#topbar{background:var(--brown);color:#EFE6D4;height:34px;overflow:hidden;flex:0 0 auto;display:flex;align-items:center}
+.marquee{white-space:nowrap;display:flex;will-change:transform;animation:scroll 34s linear infinite}
+.marquee span{font-size:12px;letter-spacing:.04em;font-style:italic;padding:0 34px}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- navbar ---------- */
+#nav{flex:0 0 auto;height:64px;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:22px;padding:0 24px;position:relative;z-index:20}
+#nav .logo{height:30px;flex:0 0 auto}
+#nav .logo img{height:100%;display:block}
+#nav .links{display:flex;gap:26px;margin-left:8px}
+#nav .links a{color:var(--ink);text-decoration:none;font-size:13px;letter-spacing:.02em}
+#nav .links a:hover{opacity:.6}
+#nav .right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.drop{position:relative}
+.drop>button{background:none;border:none;cursor:pointer;color:var(--ink);font-family:inherit;font-size:12.5px;display:flex;align-items:center;gap:6px;padding:6px 4px}
+.drop>button svg{width:16px;height:16px}
+.drop .menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:120px;display:none;flex-direction:column;box-shadow:0 10px 26px rgba(59,42,29,.16);z-index:30}
+.drop.open .menu{display:flex}
+.drop .menu button{background:none;border:none;text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12.5px;color:var(--ink)}
+.drop .menu button:hover{background:var(--bg2)}
+.drop .menu button[aria-checked="true"]{background:var(--brown);color:var(--paper)}
+.icon{background:none;border:none;cursor:pointer;color:var(--ink);display:grid;place-items:center;padding:4px}
+.icon svg{width:19px;height:19px}
+#burger{display:none;background:none;border:none;cursor:pointer;color:var(--ink);padding:4px}
+#burger svg{width:22px;height:22px}
+
+/* ---------- mobile menu ---------- */
+#mobile{position:fixed;inset:98px 0 0 0;background:var(--bg);z-index:15;display:none;flex-direction:column;padding:16px 24px;gap:4px}
+#mobile.open{display:flex}
+#mobile a{color:var(--ink);text-decoration:none;font-size:18px;font-family:"Cormorant Garamond",serif;padding:12px 0;border-bottom:1px solid var(--line)}
+#mobile .mrow{display:flex;gap:10px;margin-top:16px}
+#mobile .mrow button{flex:1;padding:12px;border:1px solid var(--line);background:var(--paper);border-radius:10px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+
+/* ---------- hero ---------- */
+#hero{flex:1 1 auto;position:relative;min-height:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% -20%,var(--paper),transparent 60%),
+    radial-gradient(120% 120% at 50% 130%,var(--bg2),transparent 55%),var(--bg)}
+#stage{position:absolute;inset:0;z-index:1}
+#stage canvas{position:absolute;inset:0}
+.ui{position:absolute;inset:0;z-index:3;pointer-events:none;transition:opacity .4s}
+.ui>*{pointer-events:auto}
+.chev{position:absolute;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:rgba(242,232,215,.5);backdrop-filter:blur(3px);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:.25s}
+.chev:hover{background:var(--paper);border-color:var(--ink);transform:translateY(-50%) scale(1.05)}
+.chev.left{left:26px}.chev.right{right:26px}
+.chev svg{width:17px;height:17px}
+.meta{position:absolute;right:30px;bottom:26px;text-align:right}
+.meta .name{font-family:"Cormorant Garamond",serif;font-size:22px}
+.meta .price{font-size:13px;color:var(--ink-soft);margin-top:3px}
+.meta .count{font-size:10px;letter-spacing:.3em;color:var(--muted);margin-top:9px;text-transform:uppercase}
+.sizes{position:absolute;left:28px;bottom:28px;display:flex;flex-direction:column;gap:7px;z-index:4}
+.sz{min-width:36px;height:36px;padding:0 6px;border-radius:9px;cursor:pointer;border:1px solid var(--line);background:rgba(242,232,215,.65);backdrop-filter:blur(4px);font-size:12px;color:var(--ink-soft);display:grid;place-items:center;transition:.2s}
+.sz[aria-checked="true"]{background:var(--brown);color:var(--paper);border-color:var(--brown)}
+#palette{position:absolute;z-index:4;left:28px !important;top:50% !important;transform:translateY(-50%);transition:none}
+#palette .lbl{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.swatches{display:flex;flex-direction:column;gap:9px}
+.sw{width:30px;height:16px;border-radius:3px;cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 2px 6px rgba(59,42,29,.14);transition:transform .2s}
+.sw:hover{transform:scale(1.12)}
+.sw[aria-checked="true"]::after{content:"";position:absolute;inset:-5px;border-radius:6px;border:1px solid var(--ink)}
+.cart{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4}
+.cart button{font-family:"Satoshi",system-ui,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:var(--brown);color:var(--paper);border:none;border-radius:100px;padding:14px 28px;cursor:pointer;transition:.25s}
+.cart button:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,42,29,.28)}
+.tagline{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:17px;color:var(--ink-soft);letter-spacing:.04em;white-space:nowrap;z-index:4;pointer-events:none;opacity:.75}
+.hint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);z-index:4;white-space:nowrap}
+#load{position:absolute;inset:0;z-index:5;display:grid;place-items:center;color:var(--ink-soft);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+
+/* ---------- void element (no longer animated, kept in DOM) ---------- */
+#void{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
+
+/* ---------- product detail (fade + slide-up entrance) ---------- */
+#detail{position:fixed;inset:98px 0 0 0;z-index:50;background:var(--bg);display:flex;opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .4s ease,visibility .4s ease,transform .4s ease;overflow:auto}
+#detail.show{opacity:1;visibility:visible;transform:translateY(0)}
+#detail .dwrap{margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:44px;max-width:1080px;width:100%;padding:80px 40px;align-items:center}
+#detail .dimg{background:radial-gradient(120% 120% at 50% 25%,var(--paper),var(--bg2));border-radius:16px;display:grid;place-items:center;padding:28px;min-height:60vh}
+#detail .dimg img{max-width:100%;max-height:64vh;filter:drop-shadow(0 24px 42px rgba(59,42,29,.3))}
+#detail .dinfo h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1;margin-bottom:12px}
+#detail .dprice{font-size:16px;color:var(--ink-soft);margin-bottom:22px}
+#detail .ddesc{font-size:13.5px;line-height:1.8;color:var(--ink-soft);max-width:42ch;margin-bottom:22px}
+#detail .dmat{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:24px}
+#detail .dmat b{color:var(--ink)}
+#detail .dslbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+#detail .dsizes{display:flex;gap:8px;margin-bottom:26px}
+#detail .dsz{min-width:40px;height:40px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;font-size:13px;color:var(--ink-soft)}
+#detail .dsz[aria-checked="true"]{background:var(--brown);color:var(--paper);border-color:var(--brown)}
+#detail .d-dims-val{font-size:11px;color:var(--muted);margin-left:10px;align-self:center}
+.d-trust{display:flex;flex-direction:column;gap:7px;margin:18px 0 22px}
+.d-trust-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft)}
+.d-trust-item svg{width:14px;height:14px;flex-shrink:0;color:var(--dark-green)}
+#detail .dadd{font-family:"Satoshi",system-ui,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;background:var(--brown);color:var(--paper);border:none;border-radius:100px;padding:16px 34px;cursor:pointer;transition:.25s}
+#detail .dadd:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,42,29,.28)}
+#detail .dback{position:absolute;top:18px;left:18px;background:var(--bg);border:1px solid var(--line);border-radius:100px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink);display:flex;align-items:center;gap:8px;z-index:2}
+#detail .dback:hover{background:var(--paper)}
+#detail .dback svg{width:15px;height:15px}
+
+/* =====================================================================
+   Overlay pages — shared base
+   Each page (#shop, #story, #pg-help) is a fixed full-screen overlay.
+   ===================================================================== */
+.pg{
+  position:fixed;inset:98px 0 0 0;z-index:45;
+  background:var(--bg);
+  display:none;
+  flex-direction:column;
+  overflow-y:auto;
+}
+.pg.show{
+  display:flex;
+  animation:pgFadeIn .3s ease;
+}
+@keyframes pgFadeIn{from{opacity:0}to{opacity:1}}
+
+/* shared top-bar inside each page */
+.pg-bar{
+  position:sticky;top:0;z-index:2;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+  padding:0 32px;height:54px;
+  flex-shrink:0;
+}
+.pg-back{
+  display:flex;align-items:center;gap:7px;
+  background:none;border:none;cursor:pointer;
+  font-family:inherit;font-size:12px;letter-spacing:.04em;
+  color:var(--ink);padding:0;
+}
+.pg-back:hover{opacity:.55}
+.pg-back svg{width:14px;height:14px}
+.pg-title{
+  font-family:"Cormorant Garamond",serif;font-weight:400;font-size:18px;
+  color:var(--ink);margin-left:4px;
+}
+
+/* =====================================================================
+   Shop page
+   ===================================================================== */
+
+/* mobile top bar (filter toggle + item count) */
+.shop-mobile-bar{
+  display:none;
+  align-items:center;justify-content:space-between;
+  padding:10px 16px;border-bottom:1px solid var(--line);
+  flex-shrink:0;
+}
+.shop-filter-toggle{
+  display:flex;align-items:center;gap:7px;
+  background:var(--paper);border:1px solid var(--line);border-radius:100px;
+  padding:8px 16px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink);
+  transition:.15s;
+}
+.shop-filter-toggle:hover{border-color:var(--ink)}
+.shop-filter-toggle svg{width:14px;height:14px}
+.shop-count{font-size:11px;color:var(--muted)}
+
+/* sidebar slide-down on mobile */
+#shop-sidebar{transition:max-height .3s ease,opacity .3s ease}
+
+.shop-body{
+  display:flex;flex:1 1 0;min-height:0;overflow:hidden;height:calc(100vh - 98px - 54px);
+}
+
+/* sidebar */
+.shop-sidebar{
+  width:210px;flex:0 0 210px;
+  padding:28px 22px;
+  border-right:1px solid var(--line);
+  overflow-y:auto;
+  display:flex;flex-direction:column;gap:24px;
+}
+.shop-filter-group{display:flex;flex-direction:column;gap:8px}
+.shop-filter-label{
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--muted);font-weight:700;
+}
+.shop-filter-options{display:flex;flex-direction:column;gap:5px}
+.shop-filter-btn{
+  background:none;border:1px solid var(--line);border-radius:8px;
+  padding:7px 11px;cursor:pointer;font-family:inherit;font-size:12px;
+  color:var(--ink-soft);text-align:left;transition:.15s;
+}
+.shop-filter-btn:hover{border-color:var(--ink);color:var(--ink)}
+.shop-filter-btn.active{background:var(--brown);color:var(--paper);border-color:var(--brown)}
+
+/* product grid */
+.shop-grid{
+  flex:1;overflow-y:auto;
+  padding:28px 32px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:22px;align-content:start;
+}
+
+/* product card */
+.shop-card{
+  background:var(--paper);border-radius:12px;overflow:hidden;
+  cursor:pointer;
+  box-shadow:0 2px 10px rgba(59,42,29,.08);
+  transition:transform .25s,box-shadow .25s;
+  display:flex;flex-direction:column;
+}
+.shop-card:hover{transform:translateY(-5px);box-shadow:0 12px 32px rgba(59,42,29,.14)}
+.shop-card-num{
+  font-family:"Cormorant Garamond",serif;font-style:italic;font-size:10px;
+  color:var(--muted);padding:14px 16px 0;
+}
+.shop-card-img-wrap{
+  height:200px;
+  background:var(--bg2);
+  display:flex;align-items:center;justify-content:center;
+  padding:18px 22px;margin:10px 14px;border-radius:8px;
+  overflow:hidden;
+}
+.shop-card-img{
+  max-height:100%;max-width:100%;
+  object-fit:contain;display:block;
+  filter:drop-shadow(0 6px 16px rgba(59,42,29,.25));
+}
+.shop-card-body{padding:12px 16px 18px;display:flex;flex-direction:column;gap:4px}
+.shop-card-brand{
+  font-family:"Cormorant Garamond",serif;font-size:9px;
+  letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+}
+.shop-card-row{
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  margin-top:2px;
+}
+.shop-card-name{font-family:"Cormorant Garamond",serif;font-size:15px;font-weight:400;color:var(--ink)}
+.shop-card-price{font-family:"Satoshi",system-ui,sans-serif;font-size:12px;color:var(--ink-soft);white-space:nowrap}
+.shop-card-desc{font-size:11px;line-height:1.65;color:var(--muted);margin-top:4px}
+
+/* =====================================================================
+   Our Story page
+   ===================================================================== */
+.story-body{
+  max-width:720px;margin:0 auto;
+  padding:56px 32px 80px;
+}
+.story-body h2{
+  font-family:"Cormorant Garamond",serif;font-weight:400;
+  font-size:clamp(32px,5vw,56px);line-height:1.1;
+  color:var(--ink);margin-bottom:28px;
+}
+.story-body p{
+  font-size:14px;line-height:1.9;color:var(--ink-soft);
+  margin-bottom:20px;max-width:60ch;
+}
+.story-body .story-tag{
+  display:inline-block;
+  font-size:10px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--muted);border:1px solid var(--line);
+  border-radius:100px;padding:5px 14px;margin-bottom:32px;
+}
+.story-values{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  margin-top:48px;
+}
+.story-val{
+  background:var(--paper);border-radius:12px;
+  padding:24px 20px;
+}
+.story-val-icon{font-size:24px;margin-bottom:12px}
+.story-val-title{
+  font-family:"Cormorant Garamond",serif;font-size:16px;font-weight:400;
+  color:var(--ink);margin-bottom:6px;
+}
+.story-val-text{font-size:12px;line-height:1.7;color:var(--muted)}
+
+/* =====================================================================
+   Help / Contact page
+   ===================================================================== */
+.help-body{
+  max-width:720px;margin:0 auto;
+  padding:56px 32px 80px;
+}
+.help-body h2{
+  font-family:"Cormorant Garamond",serif;font-weight:400;
+  font-size:clamp(28px,4vw,44px);color:var(--ink);margin-bottom:8px;
+}
+.help-body .help-sub{
+  font-size:13px;color:var(--muted);margin-bottom:40px;
+}
+.help-section{margin-bottom:40px}
+.help-section-title{
+  font-size:10px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--muted);font-weight:700;margin-bottom:16px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.faq-item{margin-bottom:0}
+.faq-q{
+  width:100%;background:none;border:none;cursor:pointer;
+  font-family:"Cormorant Garamond",serif;font-size:15px;font-weight:400;color:var(--ink);
+  text-align:left;padding:14px 0;
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--line);
+}
+.faq-q svg{width:14px;height:14px;flex-shrink:0;transition:transform .2s;color:var(--muted)}
+.faq-item.open .faq-q svg{transform:rotate(180deg)}
+.faq-a{
+  font-size:13px;line-height:1.8;color:var(--ink-soft);
+  max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s;
+}
+.faq-item.open .faq-a{max-height:200px;padding:14px 0}
+.help-contact-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.help-contact-card{
+  background:var(--paper);border-radius:12px;padding:22px 20px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.help-contact-type{
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+}
+.help-contact-val{
+  font-family:"Cormorant Garamond",serif;font-size:16px;color:var(--ink);
+}
+
+/* =====================================================================
+   Cart icon badge
+   ===================================================================== */
+.cart-icon-wrap{position:relative}
+#cart-badge{
+  position:absolute;top:-5px;right:-6px;
+  min-width:16px;height:16px;padding:0 4px;
+  background:var(--brown);color:var(--paper);
+  border-radius:100px;font-size:9px;font-weight:700;letter-spacing:0;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+
+/* =====================================================================
+   Cart overlay (backdrop)
+   ===================================================================== */
+#cart-overlay{
+  position:fixed;inset:0;z-index:55;
+  background:rgba(59,42,29,.35);backdrop-filter:blur(2px);
+  display:none;
+}
+#cart-overlay.open{display:block}
+
+/* =====================================================================
+   Cart drawer
+   ===================================================================== */
+#cart-drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:60;
+  width:min(400px,100vw);
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .35s cubic-bezier(.32,.72,0,1);
+  box-shadow:-8px 0 40px rgba(59,42,29,.18);
+}
+#cart-drawer.open{transform:translateX(0)}
+
+.cart-drawer-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;height:60px;
+  border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.cart-drawer-title{
+  font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:400;
+  color:var(--ink);
+}
+#cart-close{
+  background:none;border:none;cursor:pointer;
+  font-size:22px;color:var(--ink-soft);line-height:1;
+  padding:4px 6px;border-radius:6px;transition:.15s;
+}
+#cart-close:hover{background:var(--bg2);color:var(--ink)}
+
+/* empty state */
+.cart-empty{
+  flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;color:var(--muted);font-size:13px;
+}
+.cart-empty svg{width:40px;height:40px;opacity:.35}
+
+/* items list */
+.cart-items{flex:1;overflow-y:auto;padding:8px 0}
+
+.cart-item{
+  display:flex;align-items:center;gap:14px;
+  padding:14px 24px;border-bottom:1px solid var(--line);
+}
+.cart-item-img{
+  width:60px;height:70px;object-fit:contain;flex-shrink:0;
+  filter:drop-shadow(0 3px 8px rgba(59,42,29,.2));
+}
+.cart-item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cart-item-name{
+  font-family:"Cormorant Garamond",serif;font-size:15px;font-weight:400;
+  color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cart-item-meta{font-size:11px;color:var(--muted)}
+.cart-item-price{font-size:12px;color:var(--ink-soft);margin-top:2px}
+
+.cart-item-ctrl{
+  display:flex;align-items:center;gap:6px;flex-shrink:0;
+}
+.cart-qty-btn{
+  width:26px;height:26px;border-radius:7px;
+  border:1px solid var(--line);background:var(--paper);
+  cursor:pointer;font-size:14px;color:var(--ink);
+  display:grid;place-items:center;transition:.15s;
+}
+.cart-qty-btn:hover{border-color:var(--ink)}
+.cart-qty{font-size:13px;color:var(--ink);min-width:18px;text-align:center}
+.cart-rm{
+  width:26px;height:26px;border-radius:7px;
+  border:1px solid transparent;background:none;
+  cursor:pointer;font-size:16px;color:var(--muted);
+  display:grid;place-items:center;transition:.15s;margin-left:2px;
+}
+.cart-rm:hover{background:var(--bg2);color:var(--ink)}
+
+/* footer */
+.cart-drawer-foot{
+  padding:20px 24px;border-top:1px solid var(--line);flex-shrink:0;
+  display:flex;flex-direction:column;gap:14px;
+}
+.cart-subtotal-row{display:flex;justify-content:space-between;align-items:baseline}
+.cart-subtotal-lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.cart-subtotal-val{font-family:"Cormorant Garamond",serif;font-size:20px;color:var(--ink)}
+.cart-checkout-btn{
+  width:100%;padding:15px;border:none;border-radius:100px;
+  background:var(--brown);color:var(--paper);
+  font-family:"Satoshi",system-ui,sans-serif;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  cursor:pointer;transition:.25s;
+}
+.cart-checkout-btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,42,29,.28)}
+.cart-shoptet-note{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.5}
+
+/* =====================================================================
+   Legal pages (Privacy, Terms, Shipping)
+   ===================================================================== */
+.legal-body{
+  max-width:720px;margin:0 auto;
+  padding:48px 32px 80px;
+  display:flex;flex-direction:column;gap:0;
+}
+.legal-date{font-size:11px;color:var(--muted);letter-spacing:.04em;margin-bottom:32px}
+.legal-body h3{
+  font-family:"Cormorant Garamond",serif;font-weight:400;font-size:18px;
+  color:var(--ink);margin:28px 0 8px;
+}
+.legal-body h3:first-of-type{margin-top:0}
+.legal-body p{font-size:13px;line-height:1.85;color:var(--ink-soft);margin-bottom:8px}
+.legal-body code{font-size:11.5px;background:var(--paper);border-radius:4px;padding:1px 5px;color:var(--ink)}
+.legal-body ol,.legal-body ul{padding-left:20px;margin:8px 0}
+.legal-body li{font-size:13px;line-height:1.85;color:var(--ink-soft);margin-bottom:4px}
+
+/* shipping cards grid */
+.shipping-cards{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  margin-bottom:36px;
+}
+.shipping-card{
+  background:var(--paper);border-radius:12px;padding:20px 16px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.shipping-card-icon{font-size:20px}
+.shipping-card-title{
+  font-family:"Cormorant Garamond",serif;font-size:16px;color:var(--ink);
+}
+.shipping-card-text{font-size:12px;line-height:1.7;color:var(--muted)}
+
+.shipping-steps{padding-left:20px;margin:12px 0 24px;display:flex;flex-direction:column;gap:6px}
+
+/* legal links at the bottom of Help page */
+.legal-links{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin-top:40px;padding-top:24px;border-top:1px solid var(--line);
+}
+.legal-link{
+  background:none;border:none;cursor:pointer;
+  font-family:inherit;font-size:11.5px;color:var(--muted);
+  text-decoration:underline;text-underline-offset:3px;
+  padding:0;transition:.15s;
+}
+.legal-link:hover{color:var(--ink)}
+.legal-sep{color:var(--line);font-size:11px}
+
+/* ---------- mobile ---------- */
+@media(max-width:780px){
+  #nav .links{display:none}
+  #nav .right .drop{display:none}
+  #burger{display:block}
+  .chev.left{left:12px}.chev.right{right:12px}.chev{width:44px;height:44px}
+  .meta{left:50%;right:auto;bottom:130px;transform:translateX(-50%);text-align:center}
+  .sizes{left:50% !important;bottom:80px;transform:translateX(-50%);flex-direction:row}
+  .hint{display:none}.cart{bottom:28px}
+  #palette{left:auto !important;right:16px !important;top:50% !important;transform:translateY(-50%)}
+  #palette .lbl{display:none}
+  #detail .dwrap{grid-template-columns:1fr;padding:70px 22px 40px;gap:22px}
+  #detail .dimg{min-height:42vh}
+  .shop-mobile-bar{display:flex}
+  .shop-body{flex-direction:column;height:auto;overflow:visible}
+  .shop-sidebar{
+    width:100%;flex:0 0 auto;border-right:none;
+    border-bottom:1px solid var(--line);
+    max-height:0;overflow:hidden;opacity:0;padding:0;
+  }
+  .shop-sidebar.mobile-open{max-height:600px;opacity:1;padding:16px}
+  .shop-grid{grid-template-columns:repeat(2,1fr);padding:14px;gap:12px;overflow:visible}
+  .shop-card-img-wrap{height:150px;margin:8px 10px}
+  .shop-card-body{padding:8px 12px 14px}
+  .story-values{grid-template-columns:1fr}
+  .help-contact-cards{grid-template-columns:1fr}
+  .shipping-cards{grid-template-columns:1fr}
+  .legal-body{padding:32px 18px 60px}
+}

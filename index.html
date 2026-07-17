@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puqito — handmade crochet bags</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js"></script>
+</head>
+<body>
+  <!-- announcement bar -->
+  <div id="topbar"><div class="marquee" id="marquee"></div></div>
+
+  <!-- navbar -->
+  <header id="nav">
+    <a class="logo" href="#" aria-label="Puqito"><img src="assets/logo/puqito.png" alt="Puqito"></a>
+    <nav class="links">
+      <a href="#" id="t-home">Home</a><a href="#" id="t-shop">Shop</a><a href="#" id="t-story">Our Story</a><a href="#" id="t-help">Help</a>
+    </nav>
+    <div class="right">
+      <div class="drop" id="langDrop">
+        <button id="langBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg><span id="langLbl">English</span></button>
+        <div class="menu"><button data-lang="en" aria-checked="true">English</button><button data-lang="sk">Slovenčina</button><button data-lang="cz">Čeština</button></div>
+      </div>
+      <div class="drop" id="curDrop">
+        <button id="curBtn"><span id="curLbl">EUR €</span></button>
+        <div class="menu"><button data-cur="EUR" aria-checked="true">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
+      </div>
+      <button class="icon" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></button>
+      <button class="icon" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <button class="icon cart-icon-wrap" id="cart-icon-btn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg><span id="cart-badge" style="display:none">0</span></button>
+      <button id="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </header>
+
+  <!-- mobile menu -->
+  <div id="mobile">
+    <a href="#" data-k="home">Home</a><a href="#" data-k="shop">Shop</a><a href="#" data-k="story">Our Story</a><a href="#" data-k="help">Help</a>
+    <div class="mrow"><button data-lang="en">EN</button><button data-lang="sk">SK</button><button data-lang="cz">CZ</button></div>
+    <div class="mrow"><button data-cur="EUR">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
+  </div>
+
+  <!-- hero (interactive product viewer) -->
+  <div id="hero">
+    <div id="stage"></div>
+    <div id="load">…</div>
+    <div class="ui">
+      <button class="chev left" id="prev" aria-label="Prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="chev right" id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches"></div></div>
+      <div class="sizes" id="sizes"><div class="sz" data-s="0" role="checkbox">S</div><div class="sz" data-s="1" role="checkbox">M</div><div class="sz" data-s="2" role="checkbox">L</div></div>
+      <div class="meta"><div class="name" id="bname">—</div><div class="price" id="bprice">—</div><div class="count" id="bcount">01 / 04</div></div>
+      <div class="tagline">Made for your moments.</div>
+      <div class="hint" id="t-hint">← → shapes · palette = yarn · tap the bag</div>
+      <div class="cart"><button id="add">View details</button></div>
+    </div>
+  </div>
+
+  <!-- dive-to-void overlay -->
+  <div id="void"></div>
+
+  <!-- ── Shop page ─────────────────────────────────────── -->
+  <div id="shop" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="shop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Shop</span>
+    </div>
+    <div class="shop-mobile-bar">
+      <button class="shop-filter-toggle" id="shop-filter-toggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+        Filters
+      </button>
+      <span class="shop-count" id="shop-count"></span>
+    </div>
+    <div class="shop-body">
+      <aside class="shop-sidebar" id="shop-sidebar">
+        <div class="shop-filter-group">
+          <div class="shop-filter-label">Type</div>
+          <div class="shop-filter-options" id="shop-type-filters"></div>
+        </div>
+        <div class="shop-filter-group">
+          <div class="shop-filter-label">Color</div>
+          <div class="shop-filter-options" id="shop-color-filters"></div>
+        </div>
+        <div class="shop-filter-group">
+          <div class="shop-filter-label">Sort by</div>
+          <div class="shop-filter-options" id="shop-sort-opts"></div>
+        </div>
+      </aside>
+      <main class="shop-grid" id="shop-grid"></main>
+    </div>
+  </div>
+
+  <!-- ── Our Story page ─────────────────────────────────── -->
+  <div id="story" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="story">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Our Story</span>
+    </div>
+    <div class="story-body">
+      <span class="story-tag">Est. 2023 · Handmade</span>
+      <h2>Made with hands,<br>worn with heart.</h2>
+      <p>Puqito was born in a small apartment with a single crochet hook and a stubborn love for slow fashion. Every bag is crocheted by hand — no factories, no shortcuts, no two pieces exactly alike.</p>
+      <p>We source thick cotton yarn from family-run suppliers in Portugal and Slovakia. Each stitch is deliberate. Each bag takes 8–14 hours to complete. We think that's worth knowing.</p>
+      <p>Our name comes from a childhood nickname. We kept it because it sounds like something you'd whisper to a bag you really love — and we hope you will.</p>
+      <div class="story-values">
+        <div class="story-val">
+          <div class="story-val-icon">🧶</div>
+          <div class="story-val-title">Handmade</div>
+          <div class="story-val-text">Every bag crocheted by hand. No machines, no mass production.</div>
+        </div>
+        <div class="story-val">
+          <div class="story-val-icon">🌿</div>
+          <div class="story-val-title">Sustainable</div>
+          <div class="story-val-text">Natural cotton yarn, minimal packaging, zero synthetic materials.</div>
+        </div>
+        <div class="story-val">
+          <div class="story-val-icon">✦</div>
+          <div class="story-val-title">Unique</div>
+          <div class="story-val-text">Small batches. No two pieces are identical. Yours is yours.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Help / Contact page ────────────────────────────── -->
+  <div id="pg-help" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="pg-help">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Help</span>
+    </div>
+    <div class="help-body">
+      <h2>How can we help?</h2>
+      <p class="help-sub">We're a small team — we read every message personally.</p>
+
+      <div class="help-section">
+        <div class="help-section-title">FAQ</div>
+        <div class="faq-item">
+          <button class="faq-q">How long does shipping take? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a">Orders ship within 3–5 business days. Delivery within the EU takes 3–7 days. Free shipping on orders over €100.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Can I return or exchange? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a">Yes — within 14 days of delivery. The bag must be unused and in original condition. Contact us first and we'll sort it out.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Do you take custom orders? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a">Sometimes! Drop us an email with your idea. Custom colorways take 2–4 weeks and are priced individually.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">How do I care for my bag? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a">Hand wash in cold water with mild soap. Lay flat to dry. Avoid prolonged sun exposure — the colours are natural and can fade.</div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <div class="help-section-title">Get in touch</div>
+        <div class="help-contact-cards">
+          <div class="help-contact-card">
+            <div class="help-contact-type">Email</div>
+            <div class="help-contact-val">hello@puqito.com</div>
+          </div>
+          <div class="help-contact-card">
+            <div class="help-contact-type">Instagram</div>
+            <div class="help-contact-val">@puqito</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legal-links">
+        <button class="legal-link" data-page="pg-privacy">Privacy Policy</button>
+        <span class="legal-sep">·</span>
+        <button class="legal-link" data-page="pg-terms">Terms &amp; Conditions</button>
+        <span class="legal-sep">·</span>
+        <button class="legal-link" data-page="pg-shipping">Shipping &amp; Returns</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Privacy Policy ───────────────────────────────── -->
+  <div id="pg-privacy" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="pg-privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Privacy Policy</span>
+    </div>
+    <div class="legal-body">
+      <p class="legal-date">Last updated: July 2026</p>
+
+      <h3>1. Who we are</h3>
+      <p>Puqito is a sole-trader handmade goods brand based in Slovakia. Data controller: <b>hello@puqito.com</b>.</p>
+
+      <h3>2. What data we collect</h3>
+      <p>When you place an order we collect your name, email address, phone number, and shipping address. We do not collect payment card data — payments are processed via Shoptet's secure payment gateway.</p>
+
+      <h3>3. Why we collect it</h3>
+      <p>Your data is used solely to fulfil your order, communicate about its status, and comply with Slovak accounting law (which requires us to retain transaction records for 5 years).</p>
+
+      <h3>4. Legal basis (GDPR Art. 6)</h3>
+      <p>Processing is necessary for the performance of a contract (Art. 6(1)(b)) and for compliance with a legal obligation (Art. 6(1)(c)).</p>
+
+      <h3>5. Who we share data with</h3>
+      <p>We share your shipping address with our shipping carrier (Slovak Post / DPD) solely for delivery. We do not sell or share your data with any third party for marketing purposes.</p>
+
+      <h3>6. Your rights</h3>
+      <p>Under GDPR you have the right to access, correct, erase, or export your personal data. You may also object to processing or withdraw consent at any time. To exercise any right, email <b>hello@puqito.com</b>. You also have the right to lodge a complaint with the Slovak Data Protection Authority (dataprotection.gov.sk).</p>
+
+      <h3>7. Cookies</h3>
+      <p>This website uses only functional cookies (cart contents, language preference stored in <code>localStorage</code>). No tracking or advertising cookies are used.</p>
+
+      <h3>8. Contact</h3>
+      <p>For any privacy-related query: <b>hello@puqito.com</b></p>
+    </div>
+  </div>
+
+  <!-- ── Terms & Conditions ───────────────────────────── -->
+  <div id="pg-terms" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="pg-terms">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Terms &amp; Conditions</span>
+    </div>
+    <div class="legal-body">
+      <p class="legal-date">Last updated: July 2026</p>
+
+      <h3>1. Seller</h3>
+      <p>Puqito, sole trader, Slovakia. Contact: <b>hello@puqito.com</b>.</p>
+
+      <h3>2. Products</h3>
+      <p>All bags are handmade from natural cotton yarn. Due to the handmade nature of our products, minor variations in size, texture, and colour between individual pieces are normal and not a defect.</p>
+
+      <h3>3. Ordering</h3>
+      <p>An order is placed when you complete checkout on our Shoptet store. You will receive an email confirmation. A contract is formed upon our written acceptance of your order (usually within 24 hours).</p>
+
+      <h3>4. Prices &amp; payment</h3>
+      <p>All prices are in EUR including VAT where applicable. Payment is made through the Shoptet payment gateway (card, bank transfer, or other available methods). CZK prices shown on this website are indicative only; the binding price is EUR at checkout.</p>
+
+      <h3>5. Delivery</h3>
+      <p>Orders are dispatched within 3–5 business days of payment confirmation. EU delivery typically takes 3–7 business days. Free shipping on orders over €100.</p>
+
+      <h3>6. Returns &amp; right of withdrawal</h3>
+      <p>As a consumer in the EU you have the right to withdraw from the contract within 14 calendar days of receiving the goods, without giving a reason. To exercise this right, email <b>hello@puqito.com</b> before returning the item. The bag must be unused and in its original condition. Return shipping costs are borne by the customer unless the item is defective.</p>
+
+      <h3>7. Warranty</h3>
+      <p>Statutory 2-year warranty applies under Slovak consumer law. Defects must be reported within 2 years of purchase. Handmade variation is not a defect.</p>
+
+      <h3>8. Custom orders</h3>
+      <p>Custom colourway orders are confirmed by email and are non-refundable once production has begun, unless the item is defective.</p>
+
+      <h3>9. Governing law</h3>
+      <p>These terms are governed by the law of the Slovak Republic. Disputes shall be submitted to the competent Slovak courts.</p>
+
+      <h3>10. Amendments</h3>
+      <p>We may update these terms. The version in force at the time of your order applies.</p>
+    </div>
+  </div>
+
+  <!-- ── Shipping & Returns ───────────────────────────── -->
+  <div id="pg-shipping" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="pg-shipping">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title">Shipping &amp; Returns</span>
+    </div>
+    <div class="legal-body">
+      <div class="shipping-cards">
+        <div class="shipping-card">
+          <div class="shipping-card-icon">📦</div>
+          <div class="shipping-card-title">Processing</div>
+          <div class="shipping-card-text">Every bag is made to order. We dispatch within <b>3–5 business days</b> of payment confirmation.</div>
+        </div>
+        <div class="shipping-card">
+          <div class="shipping-card-icon">🚚</div>
+          <div class="shipping-card-title">Delivery</div>
+          <div class="shipping-card-text">Slovakia &amp; Czechia: <b>2–4 days</b><br>Rest of EU: <b>3–7 days</b><br>All shipments are tracked.</div>
+        </div>
+        <div class="shipping-card">
+          <div class="shipping-card-icon">✦</div>
+          <div class="shipping-card-title">Free shipping</div>
+          <div class="shipping-card-text">Free on all orders over <b>€100</b>. Standard rate: €4.90 (SK/CZ) · €7.90 (other EU).</div>
+        </div>
+      </div>
+
+      <h3>Returns</h3>
+      <p>You may return any unused bag within <b>14 calendar days</b> of delivery. No questions asked.</p>
+
+      <ol class="shipping-steps">
+        <li>Email <b>hello@puqito.com</b> with your order number and reason.</li>
+        <li>We'll confirm the return address and next steps within 24 hours.</li>
+        <li>Pack the bag securely and ship it back at your cost (unless defective).</li>
+        <li>Once we receive and inspect the bag, we'll refund your order within <b>14 days</b>.</li>
+      </ol>
+
+      <h3>Condition</h3>
+      <p>Items must be returned unused, unwashed, and in original condition. Used or damaged items cannot be accepted.</p>
+
+      <h3>Defective items</h3>
+      <p>If your bag arrives damaged or defective, email us a photo within 48 hours. We'll replace it or refund you — your choice. Return shipping is covered by us in this case.</p>
+
+      <h3>Custom orders</h3>
+      <p>Custom colourway orders are non-refundable once production begins, unless defective.</p>
+    </div>
+  </div>
+
+  <!-- product detail page -->
+  <div id="detail">
+    <button class="dback" id="dback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg><span id="d-back">Back</span></button>
+    <div class="dwrap">
+      <div class="dimg"><img id="d-img" alt=""></div>
+      <div class="dinfo">
+        <h1 id="d-name"></h1>
+        <div class="dprice" id="d-price"></div>
+        <div class="ddesc" id="d-desc"></div>
+        <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
+        <div class="dslbl" id="d-sizelbl">Size</div>
+        <div class="dsizes" id="d-sizes">
+          <div class="dsz" data-s="0">S</div>
+          <div class="dsz" data-s="1" aria-checked="true">M</div>
+          <div class="dsz" data-s="2">L</div>
+          <span class="d-dims-val" id="d-dims"></span>
+        </div>
+        <div class="d-trust">
+          <div class="d-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+            Handmade in Slovakia
+          </div>
+          <div class="d-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+            Free shipping over €100
+          </div>
+          <div class="d-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+            14-day returns
+          </div>
+          <div class="d-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+            No two pieces alike
+          </div>
+        </div>
+        <button class="dadd" id="d-add">Add to cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- cart drawer -->
+  <div id="cart-overlay"></div>
+  <div id="cart-drawer">
+    <div class="cart-drawer-head">
+      <span class="cart-drawer-title">Your cart</span>
+      <button id="cart-close" aria-label="Close cart">&times;</button>
+    </div>
+    <div id="cart-empty" class="cart-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg>
+      <span>Your cart is empty.</span>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-drawer-foot">
+      <div class="cart-subtotal-row">
+        <span class="cart-subtotal-lbl">Total</span>
+        <span id="cart-total" class="cart-subtotal-val">—</span>
+      </div>
+      <button class="cart-checkout-btn" id="cart-checkout">Checkout on Shoptet</button>
+      <div class="cart-shoptet-note">You'll be redirected to our Shoptet store to complete payment securely.</div>
+    </div>
+  </div>
+
+  <!-- config first, then the app -->
+  <script src="js/config.js?v=4"></script>
+  <script src="js/i18n.js?v=3"></script>
+  <script src="js/hero.js?v=10"></script>
+  <script src="js/shop.js?v=3"></script>
+  <script src="js/pages.js?v=3"></script>
+  <script src="js/cart.js?v=3"></script>
+</body>
+</html>
