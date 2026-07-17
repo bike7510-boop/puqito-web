@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://puqito.myshoptet.com/sitemap.xml

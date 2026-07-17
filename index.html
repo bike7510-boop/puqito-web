@@ -4,12 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Puqito — handmade crochet bags</title>
+<meta name="description" content="Handmade crochet bags from natural cotton yarn. Each piece takes 8–14 hours to make. Made for your moments. Free shipping over €100 to Slovakia, Czechia and the EU.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://puqito.myshoptet.com">
+
+<!-- Open Graph -->
+<meta property="og:type"        content="website">
+<meta property="og:url"         content="https://puqito.myshoptet.com">
+<meta property="og:title"       content="Puqito — handmade crochet bags">
+<meta property="og:description" content="Made for your moments. Handmade crochet bags from natural cotton yarn. No two pieces alike.">
+<meta property="og:image"       content="https://puqito.myshoptet.com/assets/bags/mocha.png">
+<meta property="og:locale"      content="en_US">
+<meta property="og:locale:alternate" content="sk_SK">
+<meta property="og:locale:alternate" content="cs_CZ">
+
+<!-- Twitter / X card -->
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="Puqito — handmade crochet bags">
+<meta name="twitter:description" content="Made for your moments. Handmade crochet bags from natural cotton yarn.">
+<meta name="twitter:image"       content="https://puqito.myshoptet.com/assets/bags/mocha.png">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" href="assets/bags/mocha.png" as="image">
+<link rel="icon" type="image/png" href="assets/logo/puqito.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js"></script>
 </head>
 <body>
@@ -386,6 +407,51 @@
 
   <!-- config first, then the app -->
   <script src="js/config.js?v=4"></script>
+  <script>
+  /* ── JSON-LD structured data — generated from config.js ── */
+  (function(){
+    const BASE = 'https://puqito.myshoptet.com';
+    const bags = window.PUQITO.bags;
+    const products = bags.map(b => ({
+      '@type': 'Product',
+      name: b.name,
+      image: BASE + '/' + b.image,
+      description: b.desc || 'Handmade crochet bag from natural cotton yarn.',
+      brand: { '@type': 'Brand', name: 'Puqito' },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'EUR',
+        price: b.eur,
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'Puqito' }
+      }
+    }));
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          name: 'Puqito',
+          url: BASE,
+          logo: BASE + '/assets/logo/puqito.png',
+          contactPoint: { '@type': 'ContactPoint', email: 'hello@puqito.com', contactType: 'customer service' },
+          sameAs: ['https://instagram.com/puqito']
+        },
+        {
+          '@type': 'WebSite',
+          name: 'Puqito',
+          url: BASE,
+          description: 'Handmade crochet bags made for your moments.'
+        },
+        ...products
+      ]
+    };
+    const s = document.createElement('script');
+    s.type = 'application/ld+json';
+    s.textContent = JSON.stringify(ld);
+    document.head.appendChild(s);
+  })();
+  </script>
   <script src="js/i18n.js?v=3"></script>
   <script src="js/hero.js?v=10"></script>
   <script src="js/shop.js?v=3"></script>
