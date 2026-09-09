@@ -2,20 +2,10 @@
    Puqito — shop page
    ========================================================================== */
 (() => {
-  const BAGS  = window.PUQITO.bags;
-  const RATE  = window.PUQITO.settings.rate;
-  const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
-
-  function getCur() {
-    const lbl = document.getElementById('curLbl');
-    return lbl && lbl.textContent.includes('CZK') ? 'CZK' : 'EUR';
-  }
-
-  function fmtPrice(eur) {
-    if (getCur() === 'EUR') return '\u20AC' + eur;
-    const k = Math.round(eur * RATE / 10) * 10;
-    return k.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + '\u00a0K\u010d';
-  }
+  const BAGS    = window.PUQITO.bags;
+  const ROMAN   = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  const fmtPrice = window.PUQITO.fmtPrice;
+  function t(){ const T=window.PUQITO.i18n, l=document.documentElement.lang==='cs'?'cz':document.documentElement.lang; return (T&&T[l])||T.en; }
 
   /* ── derive filter options from product names ── */
   function parseType(name) {
@@ -47,41 +37,48 @@
     return b;
   }
 
+  /* ── shared filter (sort is applied separately, only to the rendered grid) ── */
+  function filtered() {
+    let list = BAGS.map((b, i) => ({ ...b, _i: i }));
+    if (activeType)  list = list.filter(b => parseType(b.name)  === activeType);
+    if (activeColor) list = list.filter(b => parseColor(b.name) === activeColor);
+    return list;
+  }
+
   function renderFilters() {
     const typeWrap  = document.getElementById('shop-type-filters');
     const colorWrap = document.getElementById('shop-color-filters');
     const sortWrap  = document.getElementById('shop-sort-opts');
+    const T = t();
 
     typeWrap.innerHTML = '';
-    typeWrap.appendChild(makeBtn('All', activeType === null, () => { activeType = null; render(); }));
-    allTypes.forEach(t => typeWrap.appendChild(makeBtn(t, activeType === t, () => { activeType = t; render(); })));
+    typeWrap.appendChild(makeBtn(T.filterAll, activeType === null, () => { activeType = null; render(); }));
+    allTypes.forEach(ty => typeWrap.appendChild(makeBtn(ty, activeType === ty, () => { activeType = ty; render(); })));
 
     colorWrap.innerHTML = '';
-    colorWrap.appendChild(makeBtn('All', activeColor === null, () => { activeColor = null; render(); }));
+    colorWrap.appendChild(makeBtn(T.filterAll, activeColor === null, () => { activeColor = null; render(); }));
     allColors.forEach(c => colorWrap.appendChild(makeBtn(c, activeColor === c, () => { activeColor = c; render(); })));
 
     sortWrap.innerHTML = '';
-    [['default','Default'],['asc','Price \u2191'],['desc','Price \u2193']].forEach(([key, lbl]) => {
+    [['default',T.sortDefault],['asc',T.sortPriceAsc],['desc',T.sortPriceDesc]].forEach(([key, lbl]) => {
       sortWrap.appendChild(makeBtn(lbl, sortMode === key, () => { sortMode = key; render(); }));
     });
   }
 
   /* ── product grid ── */
   function renderGrid() {
-    let list = BAGS.map((b, i) => ({ ...b, _i: i }));
-    if (activeType)  list = list.filter(b => parseType(b.name)  === activeType);
-    if (activeColor) list = list.filter(b => parseColor(b.name) === activeColor);
+    const list = filtered();
     if (sortMode === 'asc')  list.sort((a, b) => a.eur - b.eur);
     if (sortMode === 'desc') list.sort((a, b) => b.eur - a.eur);
 
     const grid = document.getElementById('shop-grid');
     grid.innerHTML = '';
 
-    list.forEach((bag, i) => {
+    list.forEach(bag => {
       const card = document.createElement('div');
       card.className = 'shop-card';
       card.innerHTML =
-        '<div class="shop-card-num">' + (ROMAN[i] || i + 1) + '</div>' +
+        '<div class="shop-card-num">' + (ROMAN[bag._i] || bag._i + 1) + '</div>' +
         '<div class="shop-card-img-wrap">' +
           '<img class="shop-card-img" src="' + bag.image + '" alt="' + bag.name + '" loading="lazy">' +
         '</div>' +
@@ -91,7 +88,7 @@
             '<span class="shop-card-name">' + bag.name + '</span>' +
             '<span class="shop-card-price">' + fmtPrice(bag.eur) + '</span>' +
           '</div>' +
-          '<div class="shop-card-desc">Handmade crochet bag · natural cotton yarn</div>' +
+          '<div class="shop-card-desc">Handmade crochet bag \u00b7 natural cotton yarn</div>' +
         '</div>';
 
       card.addEventListener('click', () => {
@@ -117,12 +114,11 @@
     // update mobile item count
     const countEl = document.getElementById('shop-count');
     if (countEl) {
-      let list = BAGS;
-      if (activeType)  list = list.filter(b => parseType(b.name)  === activeType);
-      if (activeColor) list = list.filter(b => parseColor(b.name) === activeColor);
-      countEl.textContent = list.length + ' item' + (list.length !== 1 ? 's' : '');
+      const n = filtered().length;
+      countEl.textContent = n + ' item' + (n !== 1 ? 's' : '');
     }
   }
+
 
   /* mobile filter toggle */
   const filterToggle = document.getElementById('shop-filter-toggle');
@@ -137,11 +133,11 @@
   /* expose so pages.js can call render() when shop opens */
   window._shopRender = render;
 
-  /* re-render prices when currency changes */
-  const curLbl = document.getElementById('curLbl');
-  if (curLbl) {
-    new MutationObserver(() => {
-      if (document.getElementById('shop').classList.contains('show')) renderGrid();
-    }).observe(curLbl, { childList: true, characterData: true, subtree: true });
-  }
+  /* re-render prices/labels when currency or language changes, but only if the shop is open */
+  document.addEventListener('currency-changed', () => {
+    if (document.getElementById('shop').classList.contains('show')) renderGrid();
+  });
+  document.addEventListener('lang-changed', () => {
+    if (document.getElementById('shop').classList.contains('show')) render();
+  });
 })();

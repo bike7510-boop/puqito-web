@@ -8,6 +8,11 @@
     document.querySelectorAll('.pg.show').forEach(el => {
       if (el.id !== id) el.classList.remove('show');
     });
+    // a product detail overlay open on top of a different page no longer applies
+    const detail = document.getElementById('detail');
+    if (detail && detail.classList.contains('show') && typeof window._puqitoCloseDetail === 'function') {
+      window._puqitoCloseDetail();
+    }
     const el = document.getElementById(id);
     if (el) {
       el.classList.add('show');
@@ -28,14 +33,20 @@
   /* ── navbar links ── */
   const NAV_MAP = {
     'shop':  'shop',
+    'craft': 'pg-craft',
     'story': 'story',
     'help':  'pg-help',
   };
 
   // desktop nav
-  document.getElementById('t-shop') .addEventListener('click', e => { e.preventDefault(); open('shop'); });
-  document.getElementById('t-story').addEventListener('click', e => { e.preventDefault(); open('story'); });
-  document.getElementById('t-help') .addEventListener('click', e => { e.preventDefault(); open('pg-help'); });
+  function nav(id, pgId) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', e => { e.preventDefault(); open(pgId); });
+  }
+  nav('t-shop',  'shop');
+  nav('t-craft', 'pg-craft');
+  nav('t-story', 'story');
+  nav('t-help',  'pg-help');
 
   // home link — close all pages
   document.getElementById('t-home').addEventListener('click', e => {
@@ -80,8 +91,11 @@
     btn.addEventListener('click', () => {
       const item = btn.closest('.faq-item');
       const wasOpen = item.classList.contains('open');
-      document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
-      if (!wasOpen) item.classList.add('open');
+      document.querySelectorAll('.faq-item.open').forEach(i => {
+        i.classList.remove('open');
+        i.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) { item.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
     });
   });
 })();

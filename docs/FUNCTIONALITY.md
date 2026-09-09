@@ -7,9 +7,10 @@ Dark brown banner with free-shipping message (translated per language).
 Visible on all pages, including detail and overlay modals.
 
 - **Puqito Logo** (left) → click to reset (close all overlays, return to hero)
-- **Navigation Links:** Home · Shop · Our Story · Help (translated)
+- **Navigation Links:** Home · Shop · **Craft** · Our Story · Help (translated)
 - **Language Switcher:** English / Slovenčina / Čeština
   - Updates topbar, navbar, hero text, all UI labels
+  - Choice persists across reloads (`localStorage`, key `puqito_lang`)
 - **Currency Switcher:** EUR € / CZK Kč
   - Recalculates all prices using `settings.rate` from config.js
 - **Icons:** Account, Search, Cart (cart icon shows badge with item count)
@@ -24,31 +25,47 @@ Visible when overlays are closed (homepage).
 - **Smooth entry animation:** new bag swings in from side and settles
 
 ### Yarn Recoloring Palette
-Vertical strip of color swatches (fixed, left-center):
+Vertical column of color swatches (fixed, **right side, above right arrow**):
 - **"Original"** — real photo colors
 - **Color swatches** — recolor the same bag in different yarn, preserving stitch shading
 - Click to apply; smooth tint transition
 
 ### Size Selector
-Buttons for S / M / L (fixed, bottom-left):
-- Smoothly rescale bag
-- Available in detail overlay too
+Buttons for S / M / L (fixed, **bottom-right, below product meta**):
+- Smoothly rescales bag — **bottom of bag stays fixed, grows upward**
+- **Price updates per size** using multipliers (S×0.82, M×1.0, L×1.18)
+- Available in detail overlay too — the hero and detail-overlay pickers share one size value, so whichever one you touch last is what gets added to the cart at the price shown
 
 ### Interactions
 - **Click on bag** → squash bounce + flag wave ripples from contact point
-- **Meta info** (name, price in selected currency, index like "01/04") → fixed bottom-right
+- **Meta info** (name, size-aware price, index like "01/04") → fixed bottom-right, above size buttons
 
 ## Detail Overlay
 Accessible from hero ("View details" button) or shop grid cards.
 
-- **Large bag image**
+- **Large bag image** with:
+  - **Stitch & Strap circles** (top-left of image) — clickable, reveal a tooltip with description
+  - **Dimension annotations** — freehand-style (Caveat font) showing W/H/D on the bag image
 - **Name, price** (in selected currency)
 - **Emotional description** (e.g., "For days you want to be noticed")
-- **Dimensions** for S/M/L (e.g., "24 × 19 × 8 cm")
 - **Material** description (e.g., "100% natural cotton yarn")
-- **Size selector** (S/M/L buttons)
+- **Size selector** (S/M/L buttons) — updates displayed dimensions
 - **"Add to Cart"** button (adds to localStorage)
 - **"Back"** button or **Esc key** to close (smooth fade + slide-down)
+
+### Stitch & Strap Circles
+Two circular buttons overlaid on the product image (top-left):
+- **Stitch** — shows stitching pattern name; click to reveal description tooltip
+- **Strap** — shows strap type; click to reveal description tooltip
+- Data sourced from `stitching`, `stitchingDesc`, `strap`, `strapDesc` fields in config.js
+
+### Dimension Annotations
+Freehand-style measurements overlaid on the bag photo (Caveat handwriting font):
+- **Height** (H) — top-left small tick mark
+- **Body height** (D) — left bracket spanning bag body
+- **Width** (W) — bottom bracket spanning bag width
+- Updates live when S/M/L size is changed
+- Positions tunable via `DIM` constants in `placeDims()` (hero.js)
 
 ### Transition Animation
 Clicking "View details" triggers:
@@ -73,6 +90,23 @@ Click "Shop" in navbar to open filter + product grid.
 - **Product name** and **price** (currency-aware)
 - **Description** ("Handmade crochet bag · natural cotton yarn")
 - Click to open product detail
+
+## Craft Page
+Click "Craft" in navbar. Three sections:
+
+### Yarn & Material
+- 4 quality cards: Natural cotton · Colourfast dye · Hand-washable · EU quality
+- Data from `PUQITO.yarn.quality` in config.js
+
+### Stitch Patterns
+Cards for each stitch (Twisted, Back loop, Back loop H, Classy):
+- Name, description, which bags use this stitch (shown as tags)
+- Data from `PUQITO.stitches` in config.js
+
+### Strap Styles
+Cards for each strap type (Simple, Snap shoulder, Bold shoulder, Tusk, Fuse, Chunk):
+- Name, description, available as Shoulder / Crossbody (shown as pills)
+- Data from `PUQITO.straps` in config.js
 
 ## Our Story Page
 Brand storytelling overlay.
@@ -108,12 +142,14 @@ Accessible via footer or menu:
 ### Cart Drawer (Toggle from navbar)
 - **Item list:** bag image, name, size, color, price, quantity controls (+/−/×)
 - **Total:** sum of all items (currency-aware)
-- **Empty state:** message when cart is empty
-- **Checkout button** → chains Shoptet add-to-cart redirects
+- **Empty state:** message when cart is empty; **checkout button is disabled** (visually muted) whenever the cart is empty
+- **Cart icon:** badge does a quick spring-pop and the icon bumps when an item is added
+- **Checkout button** → chains Shoptet add-to-cart redirects (opens in a new tab with `noopener`)
 
 ### Cart Persistence
 - All items saved to `localStorage` (key: `puqito_cart`)
 - Persists across page reloads and browser sessions
+- Corrupted or unexpected data in `localStorage` is discarded rather than breaking the cart/checkout
 - Cart badge in navbar shows item count
 
 ### Add to Cart Flow
@@ -134,10 +170,24 @@ When user clicks "Checkout" in cart drawer:
 
 If no product GUIDs are set, checkout goes to store homepage only.
 
+## Micro-interactions
+
+Small, deliberately subtle motion added throughout the main page and navbar (soft easing / gentle spring-overshoot, not snappy):
+
+- Nav links get an underline that sweeps in on hover; the logo tilts slightly.
+- Language/currency dropdowns fade + scale in instead of snapping open.
+- Chevron arrows nudge their icon toward the direction of travel on hover.
+- Size pills and yarn swatches lift/pop on hover and compress on press.
+- The cart icon and badge do a quick spring-pop when an item is actually added.
+- The bag's name/price/count fade briefly when switching bags with the arrows.
+
 ## Accessibility & Performance
 
 - **Overlay transitions:** swipe and arrow navigation locked during animations to prevent overlap
 - **Mobile optimizations:** bag is smaller, swing reduced (keeps bag in frame)
-- **Escape key:** closes any open overlay
+- **Escape key:** closes the topmost open overlay — a product detail opened from the shop grid closes on its own without also closing the shop page behind it
 - **Back buttons:** on all overlay pages for consistent navigation
+- **Keyboard navigation:** size pickers and yarn swatches are proper `radiogroup`/`radio` controls — reachable by Tab, selectable with arrow keys or Enter/Space
+- **Reduced motion:** the topbar marquee stops scrolling under `prefers-reduced-motion`
+- **Third-party script integrity:** the PixiJS CDN script is pinned with a Subresource Integrity hash
 - **No build step:** all files served directly; instant local dev with any HTTP server

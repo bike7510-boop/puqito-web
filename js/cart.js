@@ -4,12 +4,18 @@
    mutation so the drawer and badge can react without polling.
    ========================================================================== */
 (() => {
-  const KEY  = 'puqito_cart';
-  const RATE = window.PUQITO.settings.rate;
+  const KEY = 'puqito_cart';
 
+  function isValidItem(i) {
+    return i && typeof i === 'object' &&
+      typeof i.bagName === 'string' && typeof i.eur === 'number' &&
+      typeof i.qty === 'number' && i.qty > 0;
+  }
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-    catch { return []; }
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(v) ? v.filter(isValidItem) : [];
+    } catch { return []; }
   }
   function save(items) { localStorage.setItem(KEY, JSON.stringify(items)); }
   function notify()    { document.dispatchEvent(new CustomEvent('cart-changed')); }
@@ -49,15 +55,7 @@
   window.PUQITO.cart = cart;
 
   /* ── helpers ──────────────────────────────────────────────────────────── */
-  function getCur() {
-    const lbl = document.getElementById('curLbl');
-    return lbl && lbl.textContent.includes('CZK') ? 'CZK' : 'EUR';
-  }
-  function fmtPrice(eur) {
-    if (getCur() === 'EUR') return '\u20AC' + eur;
-    const k = Math.round(eur * RATE / 10) * 10;
-    return k.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + '\u00a0K\u010d';
-  }
+  const fmtPrice = window.PUQITO.fmtPrice;
 
   /* ── elements ─────────────────────────────────────────────────────────── */
   const drawer  = document.getElementById('cart-drawer');
@@ -66,6 +64,7 @@
   const itemsEl = document.getElementById('cart-items');
   const totalEl = document.getElementById('cart-total');
   const emptyEl = document.getElementById('cart-empty');
+  const checkoutBtn = document.getElementById('cart-checkout');
 
   /* ── open / close ─────────────────────────────────────────────────────── */
   function openDrawer()  { drawer.classList.add('open'); overlay.classList.add('open'); renderDrawer(); }
@@ -73,47 +72,66 @@
 
   /* ── render ───────────────────────────────────────────────────────────── */
   function renderDrawer() {
-    const cur   = getCur();
-    const total = cart.getTotal();
-    const disp  = cur === 'EUR'
-      ? fmtPrice(total) + ' EUR'
-      : fmtPrice(total);
+    totalEl.textContent = fmtPrice(cart.getTotal());
+    checkoutBtn.disabled = cart.items.length === 0;
 
-    totalEl.textContent = disp;
-
+    itemsEl.innerHTML = '';
     if (cart.items.length === 0) {
-      itemsEl.innerHTML = '';
       emptyEl.style.display = 'flex';
       return;
     }
     emptyEl.style.display = 'none';
-    itemsEl.innerHTML = '';
 
     cart.items.forEach((item, idx) => {
       const row = document.createElement('div');
       row.className = 'cart-item';
-      const meta = [item.size, item.colorName !== 'Original' ? item.colorName : ''].filter(Boolean).join(' · ');
-      row.innerHTML =
-        '<img class="cart-item-img" src="' + item.bagImage + '" alt="' + item.bagName + '">' +
-        '<div class="cart-item-info">' +
-          '<div class="cart-item-name">' + item.bagName + '</div>' +
-          (meta ? '<div class="cart-item-meta">' + meta + '</div>' : '') +
-          '<div class="cart-item-price">' + fmtPrice(item.eur) + '</div>' +
-        '</div>' +
-        '<div class="cart-item-ctrl">' +
-          '<button class="cart-qty-btn" data-idx="' + idx + '" data-delta="-1">\u2212</button>' +
-          '<span class="cart-qty">' + item.qty + '</span>' +
-          '<button class="cart-qty-btn" data-idx="' + idx + '" data-delta="1">+</button>' +
-          '<button class="cart-rm" data-idx="' + idx + '">\u00d7</button>' +
-        '</div>';
+
+      const img = document.createElement('img');
+      img.className = 'cart-item-img'; img.src = item.bagImage; img.alt = item.bagName;
+
+      const info = document.createElement('div');
+      info.className = 'cart-item-info';
+      const name = document.createElement('div');
+      name.className = 'cart-item-name'; name.textContent = item.bagName;
+      info.appendChild(name);
+      const meta = [item.size, item.colorName !== 'Original' ? item.colorName : ''].filter(Boolean).join(' \u00b7 ');
+      if (meta) {
+        const metaEl = document.createElement('div');
+        metaEl.className = 'cart-item-meta'; metaEl.textContent = meta;
+        info.appendChild(metaEl);
+      }
+      const price = document.createElement('div');
+      price.className = 'cart-item-price'; price.textContent = fmtPrice(item.eur);
+      info.appendChild(price);
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'cart-item-ctrl';
+      const dec = document.createElement('button');
+      dec.className = 'cart-qty-btn'; dec.dataset.idx = idx; dec.dataset.delta = '-1'; dec.textContent = '\u2212';
+      const qty = document.createElement('span');
+      qty.className = 'cart-qty'; qty.textContent = item.qty;
+      const inc = document.createElement('button');
+      inc.className = 'cart-qty-btn'; inc.dataset.idx = idx; inc.dataset.delta = '1'; inc.textContent = '+';
+      const rm = document.createElement('button');
+      rm.className = 'cart-rm'; rm.dataset.idx = idx; rm.textContent = '\u00d7';
+      ctrl.append(dec, qty, inc, rm);
+
+      row.append(img, info, ctrl);
       itemsEl.appendChild(row);
     });
   }
 
+  let lastCount = cart.getCount();
+  const iconWrap = document.getElementById('cart-icon-btn');
   function renderBadge() {
     const n = cart.getCount();
     badge.textContent = n;
     badge.style.display = n > 0 ? 'flex' : 'none';
+    if (n > lastCount) {
+      badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+      iconWrap.classList.remove('bump'); void iconWrap.offsetWidth; iconWrap.classList.add('bump');
+    }
+    lastCount = n;
   }
 
   /* ── events ───────────────────────────────────────────────────────────── */
@@ -125,6 +143,7 @@
     if (e.target.matches('.cart-qty-btn')) {
       const idx   = +e.target.dataset.idx;
       const delta = +e.target.dataset.delta;
+      if (!cart.items[idx]) return;
       cart.updateQty(idx, cart.items[idx].qty + delta);
     }
     if (e.target.matches('.cart-rm')) {
@@ -138,12 +157,9 @@
   });
 
   // re-render prices when currency switches
-  const curLbl = document.getElementById('curLbl');
-  if (curLbl) {
-    new MutationObserver(() => {
-      if (drawer.classList.contains('open')) renderDrawer();
-    }).observe(curLbl, { childList: true, characterData: true, subtree: true });
-  }
+  document.addEventListener('currency-changed', () => {
+    if (drawer.classList.contains('open')) renderDrawer();
+  });
 
   renderBadge();
 
@@ -177,7 +193,7 @@
   function goToShoptet() {
     const base = (SHOPTET.storeUrl || '').replace(/\/$/, '');
     if (!base) {
-      alert('Shoptet store URL is not configured yet. Add it to js/config.js.');
+      alert('Our store link isn’t available right now. Please try again shortly or email hello@puqito.com.');
       return;
     }
 
@@ -187,7 +203,7 @@
     // Check if any item has a GUID — if not, just go to store
     const anyGuid = items.some(i => BAGS[i.bagIndex] && BAGS[i.bagIndex].shoptetGuid);
     if (!anyGuid) {
-      window.open(base, '_blank');
+      window.open(base, '_blank', 'noopener');
       return;
     }
 
@@ -197,7 +213,7 @@
     for (let i = items.length - 1; i >= 0; i--) {
       nextUrl = shoptetAddUrl(items[i], nextUrl) || nextUrl;
     }
-    window.open(nextUrl, '_blank');
+    window.open(nextUrl, '_blank', 'noopener');
   }
 
   document.getElementById('cart-checkout').addEventListener('click', () => {

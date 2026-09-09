@@ -4,38 +4,47 @@
    See docs/ARCHITECTURE.md for how the warp / physics work.
    ========================================================================== */
 (() => {
-  if(!window.PIXI){ document.getElementById('load').textContent='PixiJS failed to load'; return; }
+  if(!window.PIXI){
+    const load=document.getElementById('load');
+    load.innerHTML='<img src="assets/bags/mocha.png" alt="Puqito handmade crochet bag" style="max-height:60vh;object-fit:contain;">';
+    return;
+  }
   const C = window.PUQITO;
   const T = C.i18n, S = C.settings;
   const BAGS = C.bags, COLORS = C.colors;
   const SIZE = S.sizes, VX = S.mesh.vx, VY = S.mesh.vy, RATE = S.rate;
 
-  let lang = C.defaultLang, cur = C.defaultCurrency;
+  let savedLang = null;
+  try{ savedLang = localStorage.getItem('puqito_lang'); }catch(e){}
+  let lang = (savedLang && T[savedLang]) ? savedLang : C.defaultLang, cur = C.defaultCurrency;
   const $ = id => document.getElementById(id);
 
   /* ---------- currency + i18n ---------- */
-  function fmtPrice(eur){
-    if(cur==='EUR') return '€ '+eur;
-    const k=Math.round(eur*RATE/10)*10;
-    return k.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Kč';
-  }
-  function setMarquee(txt){ let s=''; for(let i=0;i<12;i++) s+='<span>'+txt+'</span>'; $('marquee').innerHTML=s; }
+  const fmtPrice = C.fmtPrice;
+  const HTML_I18N_KEYS = { storyH2: true, craftYarnIntro: true, craftStrapIntro: true }; // only these keys are trusted to contain markup
+  function setMarquee(txt){ const wrap=$('marquee'); wrap.innerHTML='';
+    for(let i=0;i<12;i++){ const s=document.createElement('span'); s.textContent=txt; if(i>0) s.setAttribute('aria-hidden','true'); wrap.appendChild(s); } }
   function applyLang(l){
-    lang=l; const t=T[l]; document.documentElement.lang=l;
+    lang=l; const t=T[l]; document.documentElement.lang = (l==='cz') ? 'cs' : l;
+    try{ localStorage.setItem('puqito_lang', l); }catch(e){}
     setMarquee(t.ship);
-    $('t-home').textContent=t.home; $('t-shop').textContent=t.shop; $('t-story').textContent=t.story; $('t-help').textContent=t.help;
+    $('t-home').textContent=t.home; $('t-shop').textContent=t.shop; $('t-craft').textContent=t.craft; $('t-story').textContent=t.story; $('t-help').textContent=t.help;
     $('t-yarn').textContent=t.yarn; $('t-hint').textContent=t.hint; $('langLbl').textContent=t.lang;
     $('add').textContent=t.detail;
     $('d-desc').textContent=t.desc; $('d-matlbl').textContent=t.materials; $('d-matval').textContent=t.matval;
     $('d-sizelbl').textContent=t.sizeLbl; $('d-back').textContent=t.back;
     const da=$('d-add'); da.dataset.label=t.addcart; if(!da.dataset.busy) da.textContent=t.addcart;
     document.querySelectorAll('#mobile a').forEach(a=>a.textContent=t[a.dataset.k]);
+    if(t) document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=t[el.dataset.i18n]; if(v===undefined) return;
+      if(HTML_I18N_KEYS[el.dataset.i18n]) el.innerHTML=v; else el.textContent=v; });
     document.querySelectorAll('#langDrop .menu button').forEach(b=>b.setAttribute('aria-checked',b.dataset.lang===l));
+    document.dispatchEvent(new CustomEvent('lang-changed',{detail:{lang:l}}));
     syncMeta();
   }
   function applyCur(c){
-    cur=c; $('curLbl').textContent=c==='EUR'?'EUR €':'CZK Kč';
+    cur=c; C.currentCurrency=c; $('curLbl').textContent=c==='EUR'?'EUR €':'CZK Kč';
     document.querySelectorAll('#curDrop .menu button').forEach(b=>b.setAttribute('aria-checked',b.dataset.cur===c));
+    document.dispatchEvent(new CustomEvent('currency-changed',{detail:{currency:c}}));
     syncMeta();
   }
 
@@ -63,7 +72,6 @@
   let texW=1, texH=1, baseScale=1;
   let squash=1, squashVel=0, posX=0, posVX=0, posTargetX=0, sizeCur=1, arrivalT=0;
   let theta=0, thetaVel=0, hangY=0, swingScale=1;
-  let wave={on:false,t:0,cx:0};
   let diving=false, diveActive=false, diveStart=0;
 
   const Wd=()=>app.screen.width, Hd=()=>app.screen.height;
@@ -94,7 +102,7 @@
       defringe(ld,w,h); lx.putImageData(lid,0,0); bag.lumaTex=PIXI.Texture.from(lc);
       const aw=180, ah=Math.max(1,Math.round(180*h/w)); const ac=document.createElement('canvas'); ac.width=aw; ac.height=ah; const axx=ac.getContext('2d'); axx.drawImage(img,0,0,aw,ah);
       bag.alpha=axx.getImageData(0,0,aw,ah).data; bag.aw=aw; bag.ah=ah; bag.IW=w; bag.IH=h; res(); };
-    img.onerror=()=>{ res(); };
+    img.onerror=()=>{ bag.failed=true; res(); };
     img.src=bag.image; }); }
 
   /* per-bag vertex metadata: rest grid + edge flag + strap flag + hang point */
@@ -121,8 +129,7 @@
     posBuf=plane.geometry.getBuffer('aVertexPosition'); }
   function showBag(dir){ const bag=BAGS[curBag]; buildMeta(bag); applyColor(); layout();
     const d=dir||1; posX=posTargetX+d*Wd()*1.1; posVX=0; theta=-d*S.swing.arrival*swingScale; thetaVel=0; arrivalT=1; syncMeta(); }
-  function waveAt(clientX){ if(!ready) return; const r=app.view.getBoundingClientRect();
-    const lx=((clientX-r.left)-plane.x)/plane.scale.x + texW*0.5; wave.cx=Math.max(0,Math.min(texW,lx)); wave.t=0; wave.on=true; }
+
 
   /* main loop */
   function update(){
@@ -134,12 +141,12 @@
     thetaVel+=-theta*S.swing.gravity*s; thetaVel+=-posVX*0.00018*swingScale*s; thetaVel+=Math.sin(time*0.5)*S.swing.idle*swingScale;
     thetaVel*=Math.pow(S.swing.damp,s); theta+=thetaVel*s; const maxT=S.swing.maxAngle*swingScale; if(theta>maxT)theta=maxT; else if(theta<-maxT)theta=-maxT;
     sizeCur+=(SIZE[sizeIdx]-sizeCur)*0.15*s; arrivalT=Math.max(0,arrivalT-dt*1.3);
-    if(wave.on){ wave.t+=dt; if(wave.t>S.wave.life) wave.on=false; }
 
     let eff=baseScale*sizeCur; const sh=Hd();
     const Hx=texW*0.5, Hy=hangY, Bx=texW*0.5, By=texH;
     const sX=1+(1-squash)*S.squash.widen, sY=squash, cosT=Math.cos(theta), sinT=Math.sin(theta);
-    let yBase=sh*0.5-(texH*0.5-Hy)*eff, zoom=1, alpha=1;
+    // anchor bottom of bag — grows upward when size increases
+    let yBase=sh*0.5+baseScale*texH*0.5-(texH-Hy)*eff, zoom=1, alpha=1;
     if(diveActive){ const p=Math.min(1,(time-diveStart)/S.dive.duration); zoom=1+p*p*S.dive.zoom; yBase+=p*sh*S.dive.drop; alpha=1-p*0.7; if(p>=1) diveActive=false; }
     plane.scale.set(eff*zoom); plane.pivot.set(Hx,Hy); plane.x=posX; plane.y=yBase; plane.alpha=alpha;
 
@@ -147,7 +154,6 @@
     for(let k=0;k<VX*VY;k++){
       let x=rest[k*2], y=rest[k*2+1];
       if(flex[k]>0){ x+=Math.sin(time*1.2+x*0.02+y*0.02)*4; y+=Math.cos(time*1.05+x*0.02)*3; if(strap[k]) x+=Math.sin(time*1.0)*6; }
-      if(wave.on){ const dxl=x-wave.cx, dist=Math.abs(dxl)/texW; const env=Math.min(1,wave.t*6)*Math.exp(-wave.t*S.wave.decay); y+=Math.sin(wave.t*S.wave.speed-dxl*S.wave.freq)*(texH*S.wave.amp*dist)*env; }
       x=Bx+(x-Bx)*sX; y=By+(y-By)*sY;
       const ddx=x-Hx, ddy=y-Hy; x=Hx+ddx*cosT-ddy*sinT; y=Hy+ddx*sinT+ddy*cosT;
       if(aT>0){ x+=Math.sin(y*0.03+time*6)*8*aT; }
@@ -157,71 +163,136 @@
   }
 
   /* ---------- UI ---------- */
+  function sizedPrice(baseEur){ return Math.round(baseEur*S.sizes[sizeIdx]); }
   function syncMeta(){ const b=BAGS[curBag];
-    $('bname').textContent=b.name; $('bprice').textContent=fmtPrice(b.eur);
+    $('bname').textContent=b.name; $('bprice').textContent=fmtPrice(sizedPrice(b.eur));
     $('bcount').textContent=String(curBag+1).padStart(2,'0')+' / '+String(BAGS.length).padStart(2,'0');
-    $('d-name').textContent=b.name; $('d-price').textContent=fmtPrice(b.eur);
+    $('d-name').textContent=b.name; $('d-price').textContent=fmtPrice(sizedPrice(b.eur));
     // per-bag description (fallback to i18n generic)
     const descEl=$('d-desc'); if(descEl) descEl.textContent=b.desc||T[lang]&&T[lang].desc||'';
     // per-bag material
     const matEl=$('d-matval'); if(matEl&&b.material) matEl.textContent=b.material;
+    // per-bag stitch & strap circles
+    const stitchEl=$('d-stitch-val'); if(stitchEl) stitchEl.textContent=b.stitching||'';
+    const strapEl=$('d-strap-val');   if(strapEl)  strapEl.textContent=b.strap||'';
+    // wire up circle tooltips (re-attach on each bag change)
+    const tip=$('d-attr-tip'), tipTitle=$('d-attr-tip-title'), tipBody=$('d-attr-tip-body');
+    function showTip(title,desc){ tipTitle.textContent=title; tipBody.textContent=desc; tip.hidden=false; }
+    function hideTip(){ tip.hidden=true; }
+    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(b.stitching||'Stitch',b.stitchingDesc||''); }
+    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(b.strap||'Strap',b.strapDesc||''); }
+    const cl=$('d-attr-tip-close'); if(cl){ cl.onclick=hideTip; }
+    hideTip();
     // per-bag dimensions for selected size
     const dimEl=$('d-dims'); if(dimEl&&b.dims){
       const szKey=['S','M','L'][sizeIdx]||'M';
       dimEl.textContent=b.dims[szKey]||'';
     }
+    // dimension annotations — parse "W × H × D cm"
+    if(b.dims){
+      const szKey=['S','M','L'][sizeIdx]||'M';
+      const parts=(b.dims[szKey]||'').replace(/\s/g,'').split('×');
+      const wEl=$('d-dim-w'); if(wEl) wEl.textContent=parts[0]?parts[0]+' cm':'';
+      const hEl=$('d-dim-h'); if(hEl) hEl.textContent=parts[1]?parts[1]+' cm':'';
+    }
+    // position annotations after image renders
+    const imgEl=$('d-img');
+    function placeDims(){
+      const cnt=imgEl.closest('.dimg');
+      if(!cnt||!imgEl.naturalWidth) return;
+      const cr=cnt.getBoundingClientRect(), ir=imgEl.getBoundingClientRect();
+      // ── Tune these to move annotations ─────────────────────────────
+      // All values are fractions of the rendered image (0 = top/left, 1 = bottom/right)
+      const DIM = {
+        // left bracket: spans bag body height (below strap attachment → bottom of bag)
+        leftX:   0.03,   // offset from left edge of image
+        leftTop: 0.62,   // top of bag body (just below strap attachment)
+        leftBot: 0.94,   // bottom of bag body
+        // bottom bracket: spans bag body width
+        botY:    0.965,  // vertical position below bag
+        botLeft: 0.22,   // left edge of bag body
+        botRight:0.83,   // right edge of bag body
+      };
+      // ───────────────────────────────────────────────────────────────
+      const ox=ir.left-cr.left, oy=ir.top-cr.top, iw=ir.width, ih=ir.height;
+      const l=$('d-dim-left');
+      if(l){ l.style.left=(ox+iw*DIM.leftX-28)+'px'; l.style.top=(oy+ih*DIM.leftTop)+'px'; l.style.height=(ih*(DIM.leftBot-DIM.leftTop))+'px'; }
+      const bm=$('d-dim-bottom');
+      if(bm){ bm.style.left=(ox+iw*DIM.botLeft)+'px'; bm.style.top=(oy+ih*DIM.botY+8)+'px'; bm.style.width=(iw*(DIM.botRight-DIM.botLeft))+'px'; }
+    }
+    if(imgEl.complete && imgEl.naturalWidth) placeDims();
+    else imgEl.onload=placeDims;
   }
   function buildSwatches(){ const wrap=$('swatches'); wrap.innerHTML='';
     COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='sw'; s.style.background=c.css||c.hex; s.title=c.name;
+      s.setAttribute('role','radio'); s.setAttribute('tabindex','0'); s.setAttribute('aria-label',c.name);
       s.setAttribute('aria-checked', i===colorSel);
       s.addEventListener('click',()=>{ colorSel=i; document.querySelectorAll('.sw').forEach((e,j)=>e.setAttribute('aria-checked',j===colorSel)); applyColor(); if(ready) squashVel-=S.squash.impulse; });
-      wrap.appendChild(s); }); }
-  function go(dir){ curBag=(curBag+dir+BAGS.length)%BAGS.length; showBag(dir); }
+      wrap.appendChild(s); });
+    wireRadioGroup('swatches','.sw'); }
+  function go(dir){ let n=curBag; do{ n=(n+dir+BAGS.length)%BAGS.length; }while(BAGS[n].failed && n!==curBag);
+    curBag=n;
+    const metaEl=document.querySelector('.meta');
+    if(metaEl) metaEl.style.opacity=0;
+    showBag(dir);
+    if(metaEl) requestAnimationFrame(()=>requestAnimationFrame(()=>{ metaEl.style.opacity=1; }));
+  }
 
   /* fade + slide transition -> open product detail */
   function enterDetail(){
     if(diving||!ready) return; diving=true;
     document.querySelector('.ui').style.opacity=0;
-    $('d-img').src=BAGS[curBag].image; syncMeta();
+    $('d-img').src=BAGS[curBag].image; $('d-img').alt=BAGS[curBag].name; syncMeta();
     $('detail').classList.add('show');
   }
   function closeDetail(){
     $('detail').classList.remove('show');
-    // if shop is open, just return to it — no void reset needed
-    if(document.getElementById('shop').classList.contains('show')){
-      return;
-    }
     setTimeout(()=>{ diving=false; diveActive=false; document.querySelector('.ui').style.opacity=1; }, 300);
+  }
+  /* keep the detail-page size picker and hero size in sync so displayed price === cart price */
+  function setSizeIdx(idx){
+    sizeIdx=idx;
+    document.querySelectorAll('.sz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx));
+    document.querySelectorAll('#d-sizes .dsz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx));
+    if(ready) squashVel-=S.squash.impulse;
+    syncMeta();
   }
 
   $('next').addEventListener('click',()=>go(1));
   $('prev').addEventListener('click',()=>go(-1));
-  window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&diving){closeDetail();return;} if(diving)return; if(e.key==='ArrowRight')go(1); else if(e.key==='ArrowLeft')go(-1); });
-  document.querySelectorAll('.sz').forEach(el=>el.addEventListener('click',()=>{ sizeIdx=+el.dataset.s;
-    document.querySelectorAll('.sz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx)); positionChrome(); if(ready) squashVel-=S.squash.impulse; }));
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&diving){ e.stopImmediatePropagation(); closeDetail(); return; }
+    if(diving)return; if(e.key==='ArrowRight')go(1); else if(e.key==='ArrowLeft')go(-1);
+  });
+  function wireRadioGroup(containerId, itemSelector){
+    const c=$(containerId); if(!c) return;
+    c.addEventListener('keydown', e=>{
+      const items=[...c.querySelectorAll(itemSelector)];
+      const i=items.indexOf(document.activeElement);
+      if(i<0) return;
+      if(e.key==='Enter'||e.key===' '){ e.preventDefault(); document.activeElement.click(); }
+      else if(e.key==='ArrowRight'||e.key==='ArrowDown'){ e.preventDefault(); e.stopPropagation(); const n=items[(i+1)%items.length]; n.focus(); n.click(); }
+      else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ e.preventDefault(); e.stopPropagation(); const p=items[(i-1+items.length)%items.length]; p.focus(); p.click(); }
+    });
+  }
+  document.querySelectorAll('.sz').forEach(el=>el.addEventListener('click',()=>setSizeIdx(+el.dataset.s)));
+  wireRadioGroup('sizes','.sz');
   $('sizes').querySelector('.sz[data-s="1"]').setAttribute('aria-checked','true');
   $('add').addEventListener('click',enterDetail);
   $('dback').addEventListener('click',closeDetail);
-  document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>{
-    document.querySelectorAll('#d-sizes .dsz').forEach(e=>e.setAttribute('aria-checked',e===el));
-    // update displayed dimensions
-    const dimEl=$('d-dims'); const b=BAGS[curBag];
-    if(dimEl&&b&&b.dims){ const szKey=['S','M','L'][+el.dataset.s]||'M'; dimEl.textContent=b.dims[szKey]||''; }
-  }));
+  document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>setSizeIdx(+el.dataset.s)));
+  wireRadioGroup('d-sizes','.dsz');
   $('d-add').addEventListener('click',()=>{
-    // read detail-page size picker (user may have changed it independently of hero)
-    const szEl = document.querySelector('#d-sizes .dsz[aria-checked="true"]');
-    const szIdx = szEl ? +szEl.dataset.s : (window._puqitoState ? window._puqitoState.getSizeIdx() : 1);
-    const szLabel = ['S','M','L'][szIdx] || 'M';
-    const state = window._puqitoState;
-    const bag   = state ? state.getBag() : BAGS[curBag];
-    const color = state ? state.getColor() : COLORS[0];
+    // sizeIdx is kept in sync between the hero and detail-page pickers (see setSizeIdx)
+    const szLabel = ['S','M','L'][sizeIdx] || 'M';
+    const bag   = BAGS[curBag];
+    const color = COLORS[colorSel];
     if (window.PUQITO && window.PUQITO.cart) {
       window.PUQITO.cart.add({
-        bagIndex:  state ? state.getBagIndex() : curBag,
+        bagIndex:  curBag,
         bagName:   bag.name,
         bagImage:  bag.image,
-        eur:       bag.eur,
+        eur:       sizedPrice(bag.eur),
         size:      szLabel,
         colorName: color.name,
         colorHex:  color.hex || null,
@@ -235,17 +306,26 @@
   app.view.addEventListener('pointerdown',e=>{ if(diving)return; swS={x:e.clientX,y:e.clientY}; });
   window.addEventListener('pointerup',e=>{ if(!ready||!swS||diving) return; const dx=e.clientX-swS.x, dy=e.clientY-swS.y; swS=null;
     if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.4) go(dx<0?1:-1);
-    else if(Math.abs(dx)<12 && Math.abs(dy)<12){ squashVel-=S.squash.impulse; waveAt(e.clientX); } });
+    else if(Math.abs(dx)<12 && Math.abs(dy)<12){
+      squashVel-=S.squash.impulse;
+      // pendulum impulse: swing away from the tapped side, like a real hanger
+      const tapDir = e.clientX > posX ? 1 : -1;
+      thetaVel += tapDir * 0.05 * swingScale;
+    } });
   window.addEventListener('pointercancel',()=>{ swS=null; });
   window.addEventListener('resize',()=>{ if(ready) layout(); });
 
   /* expose: open detail for a specific bag index directly (no dive animation) */
   window._puqitoOpenDetail = function(idx) {
     curBag = ((idx % BAGS.length) + BAGS.length) % BAGS.length;
-    $('d-img').src = BAGS[curBag].image;
+    diving = true;
+    $('d-img').src = BAGS[curBag].image; $('d-img').alt = BAGS[curBag].name;
     syncMeta();
     $('detail').classList.add('show');
   };
+
+  /* expose: close the detail overlay (used by pages.js when navigating to another page) */
+  window._puqitoCloseDetail = closeDetail;
 
   /* expose: current hero state for cart.js to read on add-to-cart */
   window._puqitoState = {
@@ -257,9 +337,20 @@
 
   applyLang(lang); applyCur(cur);
 
+  function degradeToStatic(){
+    const load=$('load'); const b=BAGS.find(x=>x.colorTex) || BAGS[0];
+    load.innerHTML='<img src="'+b.image+'" alt="Puqito handmade crochet bag" style="max-height:60vh;object-fit:contain;">';
+    load.style.display='flex';
+  }
+
   Promise.all(BAGS.map(prep)).then(()=>{
-    plane=new PIXI.SimplePlane(BAGS[0].colorTex, VX, VY); app.stage.addChild(plane);
-    posBuf=plane.geometry.getBuffer('aVertexPosition');
-    buildSwatches(); ready=true; showBag(1); app.ticker.add(update); $('load').style.display='none';
-  });
+    const firstOk=BAGS.findIndex(b=>b.colorTex);
+    if(firstOk<0){ degradeToStatic(); return; }
+    curBag=firstOk;
+    try{
+      plane=new PIXI.SimplePlane(BAGS[curBag].colorTex, VX, VY); app.stage.addChild(plane);
+      posBuf=plane.geometry.getBuffer('aVertexPosition');
+      buildSwatches(); ready=true; showBag(1); app.ticker.add(update); $('load').style.display='none';
+    }catch(e){ degradeToStatic(); }
+  }).catch(degradeToStatic);
 })();

@@ -92,7 +92,29 @@ All calculations are **frame-rate independent** using delta-time normalization: 
 
 ### UI Overlays
 
-Color swatches (left-center) and size buttons (bottom-left) are **fixed in CSS**, not attached to the mesh. This keeps them stable while the bag swings and simplifies layout.
+- **Color swatches** — fixed right side, above the right arrow (`#palette`, right-aligned column)
+- **Size buttons (S/M/L)** — fixed bottom-right, below the product name/price
+- **Product meta** (name, price, count) — fixed bottom-right, above size buttons
+
+All overlays are **CSS-positioned**, not attached to the mesh. This keeps them stable while the bag swings.
+
+### Size-Based Pricing
+
+Price is calculated per size using `settings.sizes` multipliers:
+```js
+sizedPrice(baseEur) = Math.round(baseEur * settings.sizes[sizeIdx])
+```
+- S = `baseEur × 0.82`
+- M = `baseEur × 1.0` (base price)
+- L = `baseEur × 1.18`
+
+### Bottom-Anchored Scaling
+
+When size changes, the **bottom of the bag stays fixed** and the bag grows upward:
+```js
+yBase = sh*0.5 + baseScale*texH*0.5 - (texH - Hy)*eff
+```
+This replaces the previous center-anchored formula (`sh*0.5 - (texH*0.5 - Hy)*eff`).
 
 ## Tuning Parameters (config.js → PUQITO.settings)
 
@@ -129,38 +151,57 @@ All values are safe to tweak live in the browser console (e.g., `PUQITO.settings
 - Mesh creation and animation loop
 - Swing, wave, squash physics
 - Yarn color tinting
-- Navigation (keyboard/touch/arrows)
-- Detail transition (fade + slide-up)
+- Navigation (keyboard/touch/arrows), with `role="radiogroup"`/`role="radio"` + arrow-key support on the size and color pickers
+- Detail transition (fade + slide-up), reachable both from the hero ("View details") and from the shop grid — both paths share the same `diving` state, so Escape and the fade-back-in always behave the same regardless of entry point
+- Single `sizeIdx` shared between the hero size pills and the detail-page size pills (`setSizeIdx()`), so the displayed price always matches what gets added to the cart
+- Failed product images (`img.onerror`) are skipped when cycling bags; if every image fails, the hero degrades to the static single-image fallback instead of showing a blank stage
+- Language preference persists to `localStorage` (`puqito_lang`) and is restored on load
+- Dispatches `lang-changed` and `currency-changed` on `document` (see **State & Events** below)
 
 ### shop.js
-- Sidebar filter logic (Type, Color, Sort)
-- Product grid rendering
-- Currency-aware pricing
+- Sidebar filter logic (Type, Color, Sort) — filtered list is computed once (`filtered()`) and shared by the grid render and the mobile item-count label
+- Product grid rendering — Roman numerals are keyed to each bag's original index (`bag._i`), so sorting/filtering never relabels a bag
+- Filter/sort button labels and "All" pulled from `PUQITO.i18n` (`filterAll`, `sortDefault`, etc.) instead of being hardcoded
+- Re-renders on `currency-changed` (prices) and `lang-changed` (labels), only while the shop page is open
 - Click handlers for detail overlay
 
 ### pages.js
-- Page navigation (Our Story, Help, etc.)
-- FAQ accordion
+- Page navigation (Our Story, Help, Craft, etc.) — `open()` also closes the product detail overlay if one is showing, so navigating away from a detail view via the navbar doesn't leave it stacked underneath the new page
+- FAQ accordion — toggles `aria-expanded` on the trigger button alongside the open/closed class
 - Static page content (Privacy, Terms, Shipping)
 
 ### cart.js
-- localStorage persistence
-- Cart drawer UI (add/remove/quantity)
-- CustomEvent dispatching ('cart-changed')
-- Cart badge rendering
-- Shoptet checkout redirect chain
+- localStorage persistence — loaded items are validated (`Array.isArray` + shape check) and malformed/corrupted data is dropped rather than crashing the checkout button
+- Cart drawer UI (add/remove/quantity) — rows are built with `createElement`/`textContent`, never `innerHTML`, since item fields (bag name, image) come from user-writable `localStorage` and must not be treated as trusted markup
+- CustomEvent dispatching ('cart-changed'); also listens for `currency-changed` to re-render prices instead of polling the DOM
+- Cart badge rendering, with a spring-pop animation (`.pop` class, re-triggered via forced reflow) whenever the item count increases
+- Checkout button is `disabled` (and visually muted) whenever the cart is empty
+- Shoptet checkout redirect chain — opens with `noopener`; does **not** currently pass size/color to Shoptet (see Known Limitations)
 
 ### i18n.js
-- Language strings (EN/SK/CZ)
-- Shop filter labels
+- Language strings (EN/SK/CZ) — all three blocks carry the same 59 keys
+- Shop filter labels (`filters`, `filterType`, `filterAll`, `sortPriceAsc`, …) — actually consumed by shop.js
+- Craft page copy (`craftYarnH`, `craftStitchIntro`, `craftNoBags`, …) — consumed by craft.js and `index.html`'s `data-i18n` attributes
 - Page content
 - Currency formatting
+- Only `storyH2`, `craftYarnIntro`, and `craftStrapIntro` are applied via `innerHTML` (they contain `<br>`/`<strong>`); every other `data-i18n` key is applied via `textContent` to avoid an HTML-injection surface (see hero.js's `HTML_I18N_KEYS` allowlist)
+
+### craft.js
+- Renders the Craft page (yarn info, stitch patterns, strap styles)
+- Reads `PUQITO.yarn`, `PUQITO.stitches`, `PUQITO.straps` from config.js
+- Generates quality cards, stitch cards (with bag assignments), strap cards (with shoulder/crossbody variants)
+- Card chrome (headings, "Not yet assigned to a bag", Crossbody/Shoulder pill labels) is translated via `PUQITO.i18n`; re-renders on `lang-changed` (also exposed as `window._craftRender`)
+- The underlying product content itself (stitch/strap descriptions, yarn quality blurbs in config.js) is still English-only — see Known Limitations
 
 ### config.js
-- Product array (bags)
+- Product array (bags) — includes `stitching`, `stitchingDesc`, `strap`, `strapDesc` per bag
 - Yarn color palette
+- Stitch patterns (`PUQITO.stitches`) — id, name, desc, bag assignments
+- Strap styles (`PUQITO.straps`) — id, name, desc, variants (shoulder/crossbody)
+- Yarn/material info (`PUQITO.yarn`) — quality cards for Craft page
 - Shoptet store URL and product GUIDs
 - Physics/motion tuning parameters
+- `PUQITO.currentCurrency` — single source of truth for the active currency, and `PUQITO.fmtPrice()` reads from it (previously each of hero.js/cart.js/shop.js parsed the `#curLbl` DOM text independently, which produced three slightly different price formats)
 
 ## Data Flow
 
@@ -184,9 +225,42 @@ User clicks "Checkout" → cart.js chains Shoptet add-to-cart redirects
 Shoptet: pre-filled cart, user completes checkout
 ```
 
+## State & Events
+
+Cross-module state that used to be re-derived independently in each file now lives in one place and is pushed out via `document`-level `CustomEvent`s:
+
+| State | Owner | Event | Consumers |
+|---|---|---|---|
+| Current language | hero.js (`applyLang`) | `lang-changed` | shop.js (re-render filter labels), craft.js (re-render card chrome) |
+| Current currency | config.js (`PUQITO.currentCurrency`), set by hero.js (`applyCur`) | `currency-changed` | cart.js (re-render drawer), shop.js (re-render grid prices) |
+| Cart contents | cart.js (`PUQITO.cart`) | `cart-changed` | cart.js itself (badge + drawer) |
+
+This replaced an earlier approach where cart.js and shop.js each ran a `MutationObserver` on `#curLbl`'s text content to detect currency switches, and `PUQITO.fmtPrice()` re-parsed that same DOM text on every call.
+
+## Accessibility
+
+- Size pickers (hero + detail overlay) and the yarn color swatches use `role="radiogroup"`/`role="radio"` with `aria-checked`, `tabindex="0"`, and arrow-key/Enter/Space handling (`wireRadioGroup()` in hero.js) — previously these were plain unlabelled/non-focusable `<div>`s.
+- The topbar marquee respects `prefers-reduced-motion` (animation disabled, falls back to a scrollable strip); duplicate marquee copies are `aria-hidden`.
+- The third-party PixiJS `<script>` tag is pinned with Subresource Integrity (`integrity`/`crossorigin`).
+- Cart drawer rows are rendered via DOM APIs, not `innerHTML`, since row data comes from `localStorage` (see cart.js above).
+- A single visually-hidden `<h1>` anchors the page; secondary pages use `<h2>` for their headings.
+
+## Motion / Micro-interactions
+
+Beyond the hero's physics, small CSS-driven interactions were added for overall polish (all following a soft "ease-out" or gentle spring-overshoot curve to stay consistent with the handmade/premium brand feel, not a snappy/playful one):
+
+- Nav links: underline sweeps in from the left on hover instead of a flat opacity dim.
+- Language/currency dropdown menus: fade + scale in instead of an instant `display` toggle.
+- Chevron arrows: icon nudges a couple pixels in the direction of travel on hover.
+- Size pills / swatches: hover lift and a springy overshoot on the swatches; a pressed/active state on click.
+- Cart badge + icon: a spring-pop / bump animation plays when an item is added (triggered off the real count increase in `renderBadge()`, not decoratively on every render).
+- Hero name/price/count: fades out and back in when switching bags via the arrows, instead of the text snapping instantly.
+
 ## Known Limitations & Future Work
 
 - No WebGL fallback (static image on old browsers)
 - Yarn recoloring requires CORS + local server (canvas pixel reading)
 - Shoptet GUIDs must be manually set in `config.js`
-- No product variants (size/color only)
+- No product variants (size/color only) — the Shoptet checkout redirect currently sends only `productGuid` + `count`; a cart with the same bag in two different sizes collapses to one base-priced line item until the Shoptet variant parameters are wired up
+- Canonical URL, OG image, and JSON-LD (`index.html`) still point at `https://puqito.myshoptet.com`, a placeholder — needs the real production domain once this static site is deployed
+- Legal pages (Privacy/Terms/Shipping) and product content (bag descriptions, yarn/stitch/strap copy in `config.js`) are English-only; only UI chrome is fully translated in all three languages

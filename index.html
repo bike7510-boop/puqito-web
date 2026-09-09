@@ -27,13 +27,16 @@
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<link rel="preload" href="assets/bags/mocha.png" as="image">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=3">
+<noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
+<link rel="preload" href="assets/bags/mocha.png" as="image" fetchpriority="high">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
 </head>
 <body>
+  <noscript><div style="background:var(--brown);color:#EFE6D4;text-align:center;padding:12px 24px;font-size:13px;letter-spacing:.04em">JavaScript is required to view this site. <a href="https://puqito.myshoptet.com" style="color:#EFE6D4;text-decoration:underline">Visit our store directly →</a></div></noscript>
+
   <!-- announcement bar -->
   <div id="topbar"><div class="marquee" id="marquee"></div></div>
 
@@ -41,7 +44,7 @@
   <header id="nav">
     <a class="logo" href="#" aria-label="Puqito"><img src="assets/logo/puqito.png" alt="Puqito"></a>
     <nav class="links">
-      <a href="#" id="t-home">Home</a><a href="#" id="t-shop">Shop</a><a href="#" id="t-story">Our Story</a><a href="#" id="t-help">Help</a>
+      <a href="#" id="t-home">Home</a><a href="#" id="t-shop">Shop</a><a href="#" id="t-craft">Craft</a><a href="#" id="t-story">Our Story</a><a href="#" id="t-help">Help</a>
     </nav>
     <div class="right">
       <div class="drop" id="langDrop">
@@ -52,8 +55,6 @@
         <button id="curBtn"><span id="curLbl">EUR €</span></button>
         <div class="menu"><button data-cur="EUR" aria-checked="true">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
       </div>
-      <button class="icon" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></button>
-      <button class="icon" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
       <button class="icon cart-icon-wrap" id="cart-icon-btn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg><span id="cart-badge" style="display:none">0</span></button>
       <button id="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
@@ -61,20 +62,22 @@
 
   <!-- mobile menu -->
   <div id="mobile">
-    <a href="#" data-k="home">Home</a><a href="#" data-k="shop">Shop</a><a href="#" data-k="story">Our Story</a><a href="#" data-k="help">Help</a>
+    <a href="#" data-k="home">Home</a><a href="#" data-k="shop">Shop</a><a href="#" data-k="craft">Craft</a><a href="#" data-k="story">Our Story</a><a href="#" data-k="help">Help</a>
     <div class="mrow"><button data-lang="en">EN</button><button data-lang="sk">SK</button><button data-lang="cz">CZ</button></div>
     <div class="mrow"><button data-cur="EUR">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
   </div>
 
+  <h1 class="sr-only">Puqito — handmade crochet bags</h1>
+
   <!-- hero (interactive product viewer) -->
   <div id="hero">
     <div id="stage"></div>
-    <div id="load">…</div>
+    <div id="load"></div>
     <div class="ui">
       <button class="chev left" id="prev" aria-label="Prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="chev right" id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches"></div></div>
-      <div class="sizes" id="sizes"><div class="sz" data-s="0" role="checkbox">S</div><div class="sz" data-s="1" role="checkbox">M</div><div class="sz" data-s="2" role="checkbox">L</div></div>
+      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches" role="radiogroup" aria-label="Yarn color"></div></div>
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="Size"><div class="sz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div><div class="sz" data-s="1" role="radio" tabindex="0" aria-checked="false">M</div><div class="sz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div></div>
       <div class="meta"><div class="name" id="bname">—</div><div class="price" id="bprice">—</div><div class="count" id="bcount">01 / 04</div></div>
       <div class="tagline">Made for your moments.</div>
       <div class="hint" id="t-hint">← → shapes · palette = yarn · tap the bag</div>
@@ -82,8 +85,6 @@
     </div>
   </div>
 
-  <!-- dive-to-void overlay -->
-  <div id="void"></div>
 
   <!-- ── Shop page ─────────────────────────────────────── -->
   <div id="shop" class="pg">
@@ -97,22 +98,22 @@
     <div class="shop-mobile-bar">
       <button class="shop-filter-toggle" id="shop-filter-toggle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
-        Filters
+        <span data-i18n="filters">Filters</span>
       </button>
       <span class="shop-count" id="shop-count"></span>
     </div>
     <div class="shop-body">
       <aside class="shop-sidebar" id="shop-sidebar">
         <div class="shop-filter-group">
-          <div class="shop-filter-label">Type</div>
+          <div class="shop-filter-label" data-i18n="filterType">Type</div>
           <div class="shop-filter-options" id="shop-type-filters"></div>
         </div>
         <div class="shop-filter-group">
-          <div class="shop-filter-label">Color</div>
+          <div class="shop-filter-label" data-i18n="filterColor">Color</div>
           <div class="shop-filter-options" id="shop-color-filters"></div>
         </div>
         <div class="shop-filter-group">
-          <div class="shop-filter-label">Sort by</div>
+          <div class="shop-filter-label" data-i18n="filterSort">Sort by</div>
           <div class="shop-filter-options" id="shop-sort-opts"></div>
         </div>
       </aside>
@@ -127,29 +128,29 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
         Back
       </button>
-      <span class="pg-title">Our Story</span>
+      <span class="pg-title" data-i18n="story">Our Story</span>
     </div>
     <div class="story-body">
-      <span class="story-tag">Est. 2023 · Handmade</span>
-      <h2>Made with hands,<br>worn with heart.</h2>
-      <p>Puqito was born in a small apartment with a single crochet hook and a stubborn love for slow fashion. Every bag is crocheted by hand — no factories, no shortcuts, no two pieces exactly alike.</p>
-      <p>We source thick cotton yarn from family-run suppliers in Portugal and Slovakia. Each stitch is deliberate. Each bag takes 8–14 hours to complete. We think that's worth knowing.</p>
-      <p>Our name comes from a childhood nickname. We kept it because it sounds like something you'd whisper to a bag you really love — and we hope you will.</p>
+      <span class="story-tag" data-i18n="storyTag">Est. 2023 · Handmade</span>
+      <h2 data-i18n="storyH2">Made with hands,<br>worn with heart.</h2>
+      <p data-i18n="storyP1">Puqito was born in a small apartment with a single crochet hook and a stubborn love for slow fashion. Every bag is crocheted by hand — no factories, no shortcuts, no two pieces exactly alike.</p>
+      <p data-i18n="storyP2">We source thick cotton yarn from family-run suppliers in Portugal and Slovakia. Each stitch is deliberate. Each bag takes 8–14 hours to complete. We think that's worth knowing.</p>
+      <p data-i18n="storyP3">Our name comes from a childhood nickname. We kept it because it sounds like something you'd whisper to a bag you really love — and we hope you will.</p>
       <div class="story-values">
         <div class="story-val">
-          <div class="story-val-icon">🧶</div>
-          <div class="story-val-title">Handmade</div>
-          <div class="story-val-text">Every bag crocheted by hand. No machines, no mass production.</div>
+          <div class="story-val-icon" aria-hidden="true">🧶</div>
+          <div class="story-val-title" data-i18n="storyHandmadeTitle">Handmade</div>
+          <div class="story-val-text" data-i18n="storyHandmadeText">Every bag crocheted by hand. No machines, no mass production.</div>
         </div>
         <div class="story-val">
-          <div class="story-val-icon">🌿</div>
-          <div class="story-val-title">Sustainable</div>
-          <div class="story-val-text">Natural cotton yarn, minimal packaging, zero synthetic materials.</div>
+          <div class="story-val-icon" aria-hidden="true">🌿</div>
+          <div class="story-val-title" data-i18n="storySustainableTitle">Sustainable</div>
+          <div class="story-val-text" data-i18n="storySustainableText">Natural cotton yarn, minimal packaging, zero synthetic materials.</div>
         </div>
         <div class="story-val">
-          <div class="story-val-icon">✦</div>
-          <div class="story-val-title">Unique</div>
-          <div class="story-val-text">Small batches. No two pieces are identical. Yours is yours.</div>
+          <div class="story-val-icon" aria-hidden="true">✦</div>
+          <div class="story-val-title" data-i18n="storyUniqueTitle">Unique</div>
+          <div class="story-val-text" data-i18n="storyUniqueText">Small batches. No two pieces are identical. Yours is yours.</div>
         </div>
       </div>
     </div>
@@ -162,52 +163,52 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
         Back
       </button>
-      <span class="pg-title">Help</span>
+      <span class="pg-title" data-i18n="help">Help</span>
     </div>
     <div class="help-body">
-      <h2>How can we help?</h2>
-      <p class="help-sub">We're a small team — we read every message personally.</p>
+      <h2 data-i18n="helpH2">How can we help?</h2>
+      <p class="help-sub" data-i18n="helpSub">We're a small team — we read every message personally.</p>
 
       <div class="help-section">
-        <div class="help-section-title">FAQ</div>
+        <div class="help-section-title" data-i18n="faqTitle">FAQ</div>
         <div class="faq-item">
-          <button class="faq-q">How long does shipping take? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a">Orders ship within 3–5 business days. Delivery within the EU takes 3–7 days. Free shipping on orders over €100.</div>
+          <button class="faq-q" aria-expanded="false" aria-controls="faq-a1"><span data-i18n="faqQ1">How long does shipping take?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a" id="faq-a1" data-i18n="faqA1">Orders ship within 3–5 business days. Delivery within the EU takes 3–7 days. Free shipping on orders over €100.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">Can I return or exchange? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a">Yes — within 14 days of delivery. The bag must be unused and in original condition. Contact us first and we'll sort it out.</div>
+          <button class="faq-q" aria-expanded="false" aria-controls="faq-a2"><span data-i18n="faqQ2">Can I return or exchange?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a" id="faq-a2" data-i18n="faqA2">Yes — within 14 days of delivery. The bag must be unused and in original condition. Contact us first and we'll sort it out.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">Do you take custom orders? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a">Sometimes! Drop us an email with your idea. Custom colorways take 2–4 weeks and are priced individually.</div>
+          <button class="faq-q" aria-expanded="false" aria-controls="faq-a3"><span data-i18n="faqQ3">Do you take custom orders?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a" id="faq-a3" data-i18n="faqA3">Sometimes! Drop us an email with your idea. Custom colorways take 2–4 weeks and are priced individually.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">How do I care for my bag? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a">Hand wash in cold water with mild soap. Lay flat to dry. Avoid prolonged sun exposure — the colours are natural and can fade.</div>
+          <button class="faq-q" aria-expanded="false" aria-controls="faq-a4"><span data-i18n="faqQ4">How do I care for my bag?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="faq-a" id="faq-a4" data-i18n="faqA4">Hand wash in cold water with mild soap. Lay flat to dry. Avoid prolonged sun exposure — the colours are natural and can fade.</div>
         </div>
       </div>
 
       <div class="help-section">
-        <div class="help-section-title">Get in touch</div>
+        <div class="help-section-title" data-i18n="contactTitle">Get in touch</div>
         <div class="help-contact-cards">
           <div class="help-contact-card">
             <div class="help-contact-type">Email</div>
-            <div class="help-contact-val">hello@puqito.com</div>
+            <div class="help-contact-val"><a href="mailto:hello@puqito.com">hello@puqito.com</a></div>
           </div>
           <div class="help-contact-card">
             <div class="help-contact-type">Instagram</div>
-            <div class="help-contact-val">@puqito</div>
+            <div class="help-contact-val"><a href="https://instagram.com/puqito" target="_blank" rel="noopener">@puqito</a></div>
           </div>
         </div>
       </div>
 
       <div class="legal-links">
-        <button class="legal-link" data-page="pg-privacy">Privacy Policy</button>
+        <button class="legal-link" data-page="pg-privacy" data-i18n="legalPrivacy">Privacy Policy</button>
         <span class="legal-sep">·</span>
-        <button class="legal-link" data-page="pg-terms">Terms &amp; Conditions</button>
+        <button class="legal-link" data-page="pg-terms" data-i18n="legalTerms">Terms &amp; Conditions</button>
         <span class="legal-sep">·</span>
-        <button class="legal-link" data-page="pg-shipping">Shipping &amp; Returns</button>
+        <button class="legal-link" data-page="pg-shipping" data-i18n="legalShipping">Shipping &amp; Returns</button>
       </div>
     </div>
   </div>
@@ -306,17 +307,17 @@
     <div class="legal-body">
       <div class="shipping-cards">
         <div class="shipping-card">
-          <div class="shipping-card-icon">📦</div>
+          <div class="shipping-card-icon" aria-hidden="true">📦</div>
           <div class="shipping-card-title">Processing</div>
           <div class="shipping-card-text">Every bag is made to order. We dispatch within <b>3–5 business days</b> of payment confirmation.</div>
         </div>
         <div class="shipping-card">
-          <div class="shipping-card-icon">🚚</div>
+          <div class="shipping-card-icon" aria-hidden="true">🚚</div>
           <div class="shipping-card-title">Delivery</div>
           <div class="shipping-card-text">Slovakia &amp; Czechia: <b>2–4 days</b><br>Rest of EU: <b>3–7 days</b><br>All shipments are tracked.</div>
         </div>
         <div class="shipping-card">
-          <div class="shipping-card-icon">✦</div>
+          <div class="shipping-card-icon" aria-hidden="true">✦</div>
           <div class="shipping-card-title">Free shipping</div>
           <div class="shipping-card-text">Free on all orders over <b>€100</b>. Standard rate: €4.90 (SK/CZ) · €7.90 (other EU).</div>
         </div>
@@ -347,17 +348,48 @@
   <div id="detail">
     <button class="dback" id="dback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg><span id="d-back">Back</span></button>
     <div class="dwrap">
-      <div class="dimg"><img id="d-img" alt=""></div>
+      <div class="dimg">
+        <img id="d-img" alt="">
+        <!-- dimension annotations (positioned by JS after image loads) -->
+        <div class="d-dim-left" id="d-dim-left" aria-hidden="true">
+          <div class="d-dim-left-line"></div>
+          <span class="d-dim-label" id="d-dim-h"></span>
+        </div>
+        <div class="d-dim-bottom" id="d-dim-bottom" aria-hidden="true">
+          <div class="d-dim-bottom-line"></div>
+          <span class="d-dim-label" id="d-dim-w"></span>
+        </div>
+        <div class="d-attrs" id="d-attrs">
+          <div class="d-attr-group">
+            <div class="d-attr-label">Stitch</div>
+            <button class="d-attr-circle" id="d-stitch-circle" aria-label="Stitch detail">
+              <span id="d-stitch-val"></span>
+            </button>
+          </div>
+          <div class="d-attr-group">
+            <div class="d-attr-label">Strap</div>
+            <button class="d-attr-circle" id="d-strap-circle" aria-label="Strap detail">
+              <span id="d-strap-val"></span>
+            </button>
+          </div>
+        </div>
+        <!-- attr tooltip -->
+        <div class="d-attr-tip" id="d-attr-tip" hidden>
+          <button class="d-attr-tip-close" id="d-attr-tip-close" aria-label="Close">&times;</button>
+          <div class="d-attr-tip-title" id="d-attr-tip-title"></div>
+          <div class="d-attr-tip-body" id="d-attr-tip-body"></div>
+        </div>
+      </div>
       <div class="dinfo">
         <h1 id="d-name"></h1>
         <div class="dprice" id="d-price"></div>
         <div class="ddesc" id="d-desc"></div>
         <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
         <div class="dslbl" id="d-sizelbl">Size</div>
-        <div class="dsizes" id="d-sizes">
-          <div class="dsz" data-s="0">S</div>
-          <div class="dsz" data-s="1" aria-checked="true">M</div>
-          <div class="dsz" data-s="2">L</div>
+        <div class="dsizes" id="d-sizes" role="radiogroup" aria-label="Size">
+          <div class="dsz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div>
+          <div class="dsz" data-s="1" role="radio" tabindex="0" aria-checked="true">M</div>
+          <div class="dsz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div>
           <span class="d-dims-val" id="d-dims"></span>
         </div>
         <div class="d-trust">
@@ -405,8 +437,50 @@
     </div>
   </div>
 
+  <!-- ── Craft / Details page ───────────────────────────── -->
+  <div id="pg-craft" class="pg">
+    <div class="pg-bar">
+      <button class="pg-back" data-close="pg-craft">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <span class="pg-title" data-i18n="craft">Craft</span>
+    </div>
+
+    <div class="craft-body">
+
+      <!-- Yarn & Material -->
+      <section class="craft-section">
+        <h2 class="craft-h" data-i18n="craftYarnH">Yarn &amp; Material</h2>
+        <p class="craft-intro" data-i18n="craftYarnIntro">Every Puqito bag is crocheted from 100% natural cotton yarn — chunky, colourfast, and EU-sourced. No synthetic fibres.</p>
+        <div class="craft-quality-grid" id="craft-quality-grid"></div>
+      </section>
+
+      <!-- Stitch Patterns -->
+      <section class="craft-section">
+        <h2 class="craft-h" data-i18n="craftStitchH">Stitch Patterns</h2>
+        <p class="craft-intro" data-i18n="craftStitchIntro">Each bag is made with one of four signature stitch patterns. The stitch defines the texture, weight, and feel of the finished piece.</p>
+        <div class="craft-stitch-grid" id="craft-stitch-grid"></div>
+      </section>
+
+      <!-- Straps -->
+      <section class="craft-section">
+        <h2 class="craft-h" data-i18n="craftStrapH">Strap Styles</h2>
+        <p class="craft-intro" data-i18n="craftStrapIntro">Every strap is available as a shoulder or crossbody length. Choose your style when ordering.</p>
+        <div class="craft-strap-grid" id="craft-strap-grid"></div>
+      </section>
+
+    </div>
+  </div>
+
   <!-- config first, then the app -->
-  <script src="js/config.js?v=4"></script>
+  <!-- localStorage notice (one-time, dismissed via localStorage flag) -->
+  <div id="storage-notice" style="display:none">
+    <span>This site uses localStorage to remember your cart and language preference. No tracking cookies.</span>
+    <button id="storage-notice-close" aria-label="Dismiss">OK</button>
+  </div>
+
+  <script src="js/config.js?v=6"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
   (function(){
@@ -452,10 +526,23 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=3"></script>
-  <script src="js/hero.js?v=10"></script>
-  <script src="js/shop.js?v=3"></script>
-  <script src="js/pages.js?v=3"></script>
-  <script src="js/cart.js?v=3"></script>
+  <script src="js/i18n.js?v=6"></script>
+  <script src="js/hero.js?v=17"></script>
+  <script src="js/shop.js?v=5"></script>
+  <script src="js/pages.js?v=5"></script>
+  <script src="js/cart.js?v=7"></script>
+  <script src="js/craft.js?v=2"></script>
+  <script>
+  (function(){
+    const KEY = 'puqito_notice_dismissed';
+    const el  = document.getElementById('storage-notice');
+    if (!el) return;
+    try { if (!localStorage.getItem(KEY)) el.style.display = 'flex'; } catch(e) {}
+    document.getElementById('storage-notice-close').addEventListener('click', function(){
+      el.style.display = 'none';
+      try { localStorage.setItem(KEY, '1'); } catch(e) {}
+    });
+  })();
+  </script>
 </body>
 </html>
