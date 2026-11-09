@@ -110,6 +110,18 @@ PUQITO.stitches = [
 /* Strap styles — each available as shoulder or crossbody */
 PUQITO.straps = [
   {
+    id: 'adjustable-crossbody',
+    name: 'Adjustable crossbody',
+    desc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
+    variants: ['shoulder', 'crossbody'],
+  },
+  {
+    id: 'drawstring',
+    name: 'Drawstring',
+    desc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
+    variants: ['shoulder', 'crossbody'],
+  },
+  {
     id: 'simple',
     name: 'Simple',
     desc: 'Clean, single-braid strap. The most lightweight option — minimal but sturdy. Works with any bag silhouette.',

@@ -135,7 +135,7 @@ body{font-family:"Satoshi",system-ui,sans-serif;color:var(--ink);overflow:hidden
 #detail .d-dim-bottom .d-dim-label{position:absolute;top:6px;left:50%;transform:translateX(-50%);white-space:nowrap}
 /* shared label */
 #detail .d-dim-label{font-family:'Caveat',cursive;font-size:15px;color:var(--ink);opacity:.8}
-#detail .dinfo h1{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1;margin-bottom:12px}
+#detail .dinfo h2{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1;margin-bottom:12px}
 #detail .dprice{font-size:16px;color:var(--ink-soft);margin-bottom:22px}
 #detail .ddesc{font-size:13.5px;line-height:1.8;color:var(--ink-soft);max-width:42ch;margin-bottom:22px}
 #detail .dmat{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:24px}
