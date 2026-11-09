@@ -112,8 +112,8 @@ body{font-family:"Satoshi",system-ui,sans-serif;color:var(--ink);overflow:hidden
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* ---------- product detail (fade + slide-up entrance) ---------- */
-#detail{position:fixed;inset:98px 0 0 0;z-index:50;background:var(--bg);display:flex;opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .4s ease,visibility .4s ease,transform .4s ease;overflow:auto}
-#detail.show{opacity:1;visibility:visible;transform:translateY(0)}
+#detail{position:fixed;inset:98px 0 0 0;z-index:50;background:var(--bg);display:flex;opacity:0;visibility:hidden;transform:translateY(40px) scale(.985);transition:opacity .45s cubic-bezier(.22,1,.36,1),visibility .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1);overflow:auto}
+#detail.show{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
 #detail .dwrap{margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:44px;max-width:1080px;width:100%;padding:80px 40px;align-items:center}
 #detail .dimg{background:radial-gradient(120% 120% at 50% 25%,var(--paper),var(--bg2));border-radius:16px;display:grid;place-items:center;padding:28px;min-height:60vh;position:relative}
 #detail .dimg img{max-width:100%;max-height:64vh;filter:drop-shadow(0 24px 42px rgba(59,42,29,.3));display:block}
@@ -270,8 +270,12 @@ body{font-family:"Satoshi",system-ui,sans-serif;color:var(--ink);overflow:hidden
   box-shadow:0 2px 10px rgba(59,42,29,.08);
   transition:transform .25s,box-shadow .25s;
   display:flex;flex-direction:column;
+  opacity:0;transform:translateY(18px);
+  animation:shopCardIn .6s cubic-bezier(.22,1,.36,1) forwards;
 }
 .shop-card:hover{transform:translateY(-5px);box-shadow:0 12px 32px rgba(59,42,29,.14)}
+@keyframes shopCardIn{to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.shop-card{animation:none;opacity:1;transform:none}}
 .shop-card-num{
   font-family:"Cormorant Garamond",serif;font-style:italic;font-size:10px;
   color:var(--muted);padding:14px 16px 0;

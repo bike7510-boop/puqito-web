@@ -74,9 +74,10 @@
     const grid = document.getElementById('shop-grid');
     grid.innerHTML = '';
 
-    list.forEach(bag => {
+    list.forEach((bag, idx) => {
       const card = document.createElement('div');
       card.className = 'shop-card';
+      card.style.animationDelay = (Math.min(idx, 10) * 0.045) + 's'; // cascading reveal, capped so a long catalog doesn't drag
       card.innerHTML =
         '<div class="shop-card-num">' + (ROMAN[bag._i] || bag._i + 1) + '</div>' +
         '<div class="shop-card-img-wrap">' +

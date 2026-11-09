@@ -68,11 +68,20 @@
 
   let plane=null, posBuf=null;
   let rest=new Float32Array(VX*VY*2), flex=new Float32Array(VX*VY), strap=new Float32Array(VX*VY);
+  // per-vertex organic jitter (phase + amplitude multiplier), fixed once for the vertex grid so the
+  // ambient edge/strap breathing de-syncs across the silhouette instead of moving in perfect unison
+  const vJit=new Float32Array(VX*VY*2);
+  for(let k=0;k<VX*VY;k++){
+    const h1=((k*374761393+907633515)^(k<<13))>>>0, r1=(h1%1000)/1000;
+    const h2=((k*668265263+2246822519)^(k>>7))>>>0, r2=(h2%1000)/1000;
+    vJit[k*2]=r1*Math.PI*2; vJit[k*2+1]=0.7+r2*0.6;
+  }
   let curBag=0, colorSel=0, sizeIdx=1, ready=false, time=0;
   let texW=1, texH=1, baseScale=1;
   let squash=1, squashVel=0, posX=0, posVX=0, posTargetX=0, sizeCur=1, arrivalT=0;
   let theta=0, thetaVel=0, hangY=0, swingScale=1;
   let diving=false, diveActive=false, diveStart=0;
+  let waveT=-1, waveLX=0, waveLY=0, lastYBase=0; // contact-point ripple ("flag wave") state
 
   const Wd=()=>app.screen.width, Hd=()=>app.screen.height;
 
@@ -138,7 +147,9 @@
     const s=dt*60; // frame-rate normalisation (1.0 at 60 fps)
     squashVel+=(1-squash)*S.squash.spring*s; squashVel*=Math.pow(S.squash.damp,s); squash+=squashVel*s;
     posVX+=(posTargetX-posX)*0.05*s; posVX*=Math.pow(0.86,s); posX+=posVX*s;
-    thetaVel+=-theta*S.swing.gravity*s; thetaVel+=-posVX*0.00018*swingScale*s; thetaVel+=Math.sin(time*0.5)*S.swing.idle*swingScale;
+    // true pendulum restoring force (sin(theta), not theta) — negligibly different at small angles,
+    // but lets the bag hang fractionally longer near the top of a big swing instead of snapping back linearly
+    thetaVel+=-Math.sin(theta)*S.swing.gravity*s; thetaVel+=-posVX*0.00018*swingScale*s; thetaVel+=Math.sin(time*0.5)*S.swing.idle*swingScale;
     thetaVel*=Math.pow(S.swing.damp,s); theta+=thetaVel*s; const maxT=S.swing.maxAngle*swingScale; if(theta>maxT)theta=maxT; else if(theta<-maxT)theta=-maxT;
     sizeCur+=(SIZE[sizeIdx]-sizeCur)*0.15*s; arrivalT=Math.max(0,arrivalT-dt*1.3);
 
@@ -149,17 +160,36 @@
     let yBase=sh*0.5+baseScale*texH*0.5-(texH-Hy)*eff, zoom=1, alpha=1;
     if(diveActive){ const p=Math.min(1,(time-diveStart)/S.dive.duration); zoom=1+p*p*S.dive.zoom; yBase+=p*sh*S.dive.drop; alpha=1-p*0.7; if(p>=1) diveActive=false; }
     plane.scale.set(eff*zoom); plane.pivot.set(Hx,Hy); plane.x=posX; plane.y=yBase; plane.alpha=alpha;
+    lastYBase=yBase;
+
+    // contact-point ripple ("flag wave"): self-scaling so it crosses the whole bag in S.wave.life
+    // seconds regardless of texture size, instead of needing hand-tuned pixel speeds
+    const waveOn=waveT>=0, waveAge=waveOn?time-waveT:0;
+    const waveSpeedPx=waveOn?Math.hypot(texW,texH)/S.wave.life:0;
 
     const d=posBuf.data, aT=arrivalT;
     for(let k=0;k<VX*VY;k++){
       let x=rest[k*2], y=rest[k*2+1];
-      if(flex[k]>0){ x+=Math.sin(time*1.2+x*0.02+y*0.02)*4; y+=Math.cos(time*1.05+x*0.02)*3; if(strap[k]) x+=Math.sin(time*1.0)*6; }
+      if(flex[k]>0){
+        const ph=vJit[k*2], am=vJit[k*2+1];
+        x+=Math.sin(time*1.2+x*0.02+y*0.02+ph)*4*am;
+        y+=Math.cos(time*1.05+x*0.02+ph*0.6)*3*am;
+        if(strap[k]) x+=Math.sin(time*1.0+ph)*6*am;
+      }
+      if(waveOn && waveAge<=S.wave.life){
+        const dist=Math.hypot(x-waveLX,y-waveLY), since=waveAge-dist/waveSpeedPx;
+        if(since>=0){
+          const env=Math.exp(-S.wave.decay*since), amp=S.wave.amp*texW*0.12*env;
+          x+=Math.sin(since*S.wave.freq*600)*amp;
+        }
+      }
       x=Bx+(x-Bx)*sX; y=By+(y-By)*sY;
       const ddx=x-Hx, ddy=y-Hy; x=Hx+ddx*cosT-ddy*sinT; y=Hy+ddx*sinT+ddy*cosT;
       if(aT>0){ x+=Math.sin(y*0.03+time*6)*8*aT; }
       d[k*2]=x; d[k*2+1]=y;
     }
     posBuf.update();
+    if(waveOn && waveAge>S.wave.life) waveT=-1; // retire a finished ripple
   }
 
   /* ---------- UI ---------- */
@@ -311,6 +341,12 @@
       // pendulum impulse: swing away from the tapped side, like a real hanger
       const tapDir = e.clientX > posX ? 1 : -1;
       thetaVel += tapDir * 0.05 * swingScale;
+      // flag-wave ripple originating from the actual tap point (approx local/rest-space coords,
+      // ignoring the current small squash/rotation — close enough for a ripple origin)
+      const rect=app.view.getBoundingClientRect(), effNow=baseScale*sizeCur;
+      waveLX=texW*0.5+(e.clientX-rect.left-posX)/effNow;
+      waveLY=hangY+(e.clientY-rect.top-lastYBase)/effNow;
+      waveT=time;
     } });
   window.addEventListener('pointercancel',()=>{ swS=null; });
   window.addEventListener('resize',()=>{ if(ready) layout(); });
