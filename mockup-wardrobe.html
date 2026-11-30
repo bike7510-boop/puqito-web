@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Puqito — Wardrobe concept (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/Draggable.min.js" integrity="sha384-qbuvwkxnIs50zDsDvk2xdRVJ8sxUoiykmhVL5h63Gxat7wSF2PWtJMdLLUXHYIe0" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/InertiaPlugin.min.js" integrity="sha384-Mp2wh0438T8F9sCJwvwEKnZYhLf5KoH2pqqeAbQHsVh8YMPGm2xcniRhHU7CIzDA" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#E9DCC6; --bg2:#DFCFB2; --ink:#3B2A1D; --ink-soft:#6E5A45;
+  --muted:#A28F77; --line:rgba(59,42,29,.16); --paper:#F2E8D7; --brown:#3B2A1D;
+  /* resting turn angle for bags still on the rail — a flat image at a true
+     90deg has zero width and vanishes entirely, so this stops just short of
+     that. Push it toward 90deg for a more extreme "just a sliver" look. */
+  --rest:78deg;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Satoshi",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;
+}
+
+/* ---- tiny header, matches site chrome ---- */
+header{flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  gap:10px;padding:22px 24px 6px;position:relative}
+header img{height:28px;opacity:.9}
+header .word{font-family:"Cormorant Garamond",serif;font-size:21px;letter-spacing:.02em}
+.badge{position:absolute;right:20px;top:20px;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);border:1px solid var(--line);
+  border-radius:100px;padding:5px 12px;background:var(--paper)}
+.tagline{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;
+  font-size:16px;color:var(--ink-soft);text-align:center;opacity:.8;margin-top:2px}
+
+/* ---- stage ---- */
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 20px 56px;gap:46px}
+
+.rail-wrap{width:min(920px,100%);position:relative;padding-top:38px}
+.rail-wrap::before{ /* the rod */
+  content:"";position:absolute;top:38px;left:4%;right:4%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--ink) 8%,var(--ink) 92%,transparent);
+  opacity:.28;border-radius:2px;
+}
+.rail-wrap::after{ /* rod end caps */
+  content:"";position:absolute;top:33px;left:4%;width:12px;height:12px;border-radius:50%;
+  background:var(--ink);opacity:.28;box-shadow:calc(min(920px,100vw) * 0.92 - 12px) 0 0 0 var(--ink);
+}
+
+.rail{display:flex;align-items:flex-start;justify-content:center;gap:0;position:relative}
+/* cursor:grab/grabbing is set by GSAP Draggable itself (cursor/activeCursor options) */
+/* GSAP (not CSS) drives .rail's x, .hook-item's y/scale, .bagwrap's rotationY and
+   img's width/height for the pick gesture — see the JS at the bottom of the
+   page. CSS still
+   declares the two static bookend states (resting / .active) so GSAP has something
+   correct to clearProps back to once each tween settles. Don't add `transition` for
+   those properties here — a CSS transition fighting a GSAP tween on the same
+   property is exactly the kind of conflict that caused the original "only the
+   wiggle moves" bug earlier in this file's history. */
+
+.hook-item{
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;background:none;border:none;font:inherit;color:inherit;
+  padding:0 18px;position:relative;transition:opacity .4s;
+  opacity:.72;transform:translateY(18px) scale(.86);
+}
+.hook-item:hover{opacity:1}
+
+.hook-item .knob{width:9px;height:9px;border-radius:50%;background:var(--ink);opacity:.45;
+  transition:opacity .4s;flex:0 0 auto}
+
+/* .swing is the hanger pivot — a gentle ambient rotateZ sway, independent of the
+   pick/put-back flip below (different element, different axis, never conflicts) */
+.swing{
+  display:flex;flex-direction:column;align-items:center;transform-origin:top center;
+  perspective:900px; /* projects .bagwrap's own rotateY flip below */
+  animation:idleSway var(--sway-dur,4s) ease-in-out infinite;
+  animation-delay:var(--sway-delay,0s);
+}
+
+.strap{width:1px;background:var(--line);transition:height .5s cubic-bezier(.22,1,.36,1),opacity .4s;
+  height:30px}
+
+/* .bagwrap sits turned away at rest (hanging in the wardrobe, edge-on) and
+   flips to face forward only once picked — GSAP tweens rotationY between
+   the two states declared below, see pickTimeline() in the script */
+.bagwrap{
+  display:flex;align-items:flex-end;justify-content:center;
+  perspective:700px; /* projects img's cursor-tilt, set below */
+  transform-style:preserve-3d;transform:rotateY(var(--rest));
+  transition:filter .5s;filter:drop-shadow(0 10px 14px rgba(59,42,29,.18));
+}
+/* hovering a resting bag peeks it partway toward you, without fully "picking" it —
+   0deg stays reserved for "this is the chosen one" so the two don't read as the same thing */
+.hook-item:not(.active):hover .bagwrap{transform:rotateY(38deg) translateY(-4px);transition:transform .35s}
+
+/* .breather carries the active-only continuous scale pulse, kept off the img
+   (which owns the cursor-tilt transform) and off .bagwrap (which owns the flip) */
+.breather{display:flex;align-items:flex-end;justify-content:center}
+.hook-item.active .breather{animation:breathe 4.2s ease-in-out infinite}
+
+img{display:block;object-fit:contain;
+  transition:transform .15s ease-out; /* smooths the manual cursor-tilt only — GSAP owns width/height */
+  width:92px;height:92px}
+
+/* Navy's multi-photo turn: 3 stacked layers at the same box, cross-faded by
+   JS (updateTurnLayers(), driven off the live rotationY during the pick
+   tween) instead of skewing one flat photo across the whole 0–78° turn.
+   GSAP sizes THIS container (see sizeTargetFor() in the script); each layer
+   just fills it at 100%, so they scale together with no extra tweening.
+   No CSS transition on .layer's opacity — the per-frame JS ramp is already
+   smooth, and a transition on top of a transition would just add lag. */
+.turnstack{position:relative;display:block;width:92px;height:92px}
+/* `.turnstack .layer` (not bare `.layer`) so this reliably outranks the plain
+   `img{width:92px}` / `.hook-item.active img{width:220px}` rules above —
+   those target by element+class and would otherwise win by specificity,
+   locking these inner images to a fixed size instead of filling whatever
+   size .turnstack currently is */
+.turnstack .layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+/* resting bookend: just the edge sliver, matching var(--rest) being deep in
+   "edge-on" territory — real photo + sliver-fallback, not a skewed front shot */
+.layer.front,.layer.mid{opacity:0}
+.layer.edge{
+  opacity:1;top:4%;bottom:4%;left:50%;width:18%;height:auto;
+  transform:translateX(-50%);border-radius:40%;
+  /* background is set inline per-item in buildItem(), from BAGS[i].edgeColor —
+     a solid fallback here only in case JS hasn't run yet */
+  background:#1a1724;
+}
+/* active bookend: facing forward, so the real front photo */
+.hook-item.active .layer.front{opacity:1}
+.hook-item.active .layer.mid,.hook-item.active .layer.edge{opacity:0}
+
+@keyframes idleSway{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(2.4deg)}}
+@keyframes idleSwayActive{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+
+/* picked / active state — pulled off the rail, forward and center */
+.hook-item.active{opacity:1;transform:translateY(6px) scale(1.04);z-index:3}
+.hook-item.active .knob{opacity:.85}
+.hook-item.active .strap{height:46px;opacity:.9}
+.hook-item.active img{width:220px;height:220px}
+.hook-item.active .turnstack{width:220px;height:220px}
+.hook-item.active .swing{animation-name:idleSwayActive}
+.hook-item.active .bagwrap{
+  transform:rotateY(0deg);
+  filter:drop-shadow(0 26px 30px rgba(59,42,29,.28));
+}
+
+/* The actual "pick from the wardrobe" turn (edge-on ↔ facing forward) is now a
+   GSAP tween with a real elastic/back ease — see pickTimeline() in the script.
+   It animates .bagwrap's rotationY to the two static values declared above
+   (var(--rest) resting / 0deg active) and hands control back to these CSS
+   rules via clearProps once it settles, so GSAP only owns the motion
+   in-between, never the resting bookend states. */
+
+/* ---- caption / meta card for the active bag ---- */
+.meta{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.meta.meta-in{animation:metaIn .4s ease-out}
+@keyframes metaIn{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
+.meta .name{font-family:"Cormorant Garamond",serif;font-size:clamp(28px,4vw,40px);font-weight:400}
+.meta .price{font-size:14px;letter-spacing:.06em;color:var(--ink-soft)}
+.meta .swatches{display:flex;gap:9px;margin-top:2px}
+.meta .sw{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);cursor:pointer;
+  transition:transform .2s}
+.meta .sw:hover{transform:scale(1.15)}
+.meta .actions{display:flex;gap:12px;margin-top:10px}
+.meta button.primary{font-family:"Satoshi",system-ui,sans-serif;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;background:var(--brown);color:var(--paper);border:none;
+  border-radius:100px;padding:14px 30px;cursor:pointer;transition:.3s cubic-bezier(.22,1,.36,1)}
+.meta button.primary:hover{transform:translateY(-2px);box-shadow:0 10px 20px rgba(59,42,29,.22)}
+.meta button.ghost{font-family:"Satoshi",system-ui,sans-serif;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;background:none;color:var(--ink);border:1px solid var(--line);
+  border-radius:100px;padding:14px 26px;cursor:pointer;transition:.25s}
+.meta button.ghost:hover{background:var(--paper)}
+
+/* ---- hint ---- */
+.hint{font-family:"Caveat",cursive;font-size:18px;color:var(--muted);text-align:center}
+
+/* ---- footnote ---- */
+footer{flex:0 0 auto;padding:16px;text-align:center;font-size:11px;color:var(--muted);
+  letter-spacing:.04em}
+
+@media(max-width:720px){
+  .rail{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:0 20px;
+    scroll-snap-type:x proximity}
+  .hook-item{scroll-snap-align:center;padding:0 14px}
+  img{width:70px;height:70px}
+  .hook-item.active img{width:170px;height:170px}
+  .turnstack{width:70px;height:70px}
+  .hook-item.active .turnstack{width:170px;height:170px}
+  .rail-wrap::before,.rail-wrap::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hook-item,.bagwrap,.breather,img,.strap,.swing,.rail,.meta.meta-in{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <img src="assets/logo/puqito.png" alt="">
+  <span class="word">Puqito</span>
+  <span class="badge">Concept mockup — wardrobe homepage</span>
+</header>
+<div class="tagline">Open the wardrobe. Pick what fits the day.</div>
+
+<main>
+  <div class="rail-wrap" id="railWrap">
+    <div class="rail" id="rail" role="radiogroup" aria-label="Choose a bag from the wardrobe">
+      <!-- items built once by JS, then only have classes toggled on pick -->
+    </div>
+  </div>
+
+  <div class="meta" id="meta"></div>
+
+  <div class="hint">↑ click, or drag the rail like a real rack · hover the picked bag to tilt it</div>
+</main>
+
+<footer>Internal concept preview — not linked from the live site · bag photography &amp; copy from js/config.js</footer>
+
+<script>
+const BAGS = [
+  { name:'Mocha Crossbody', eur:68, image:'assets/bags/mocha.png',
+    colors:['#5C3317','#7B2035','#CDB78F'] },
+  { name:'Red Crossbody',   eur:68, image:'assets/bags/red.png',
+    colors:['#7B2035','#5C3317','#D4A8A8'] },
+  { name:'Navy Bucket',     eur:78, image:'assets/bags/navy.png',
+    colors:['#2A5C3A','#7AA8C8','#5C3317'],
+    // Test case for realistic turning: two extra Gemini-generated angles of
+    // THIS bag (see assets/bags/gemini-prompt-navy-*.txt), swapped in as the
+    // rotation crosses thresholds, instead of one flat photo getting skewed
+    // across the whole 0–78° turn. Only this bag has `angles` — the others
+    // fall back to the single-image behavior below.
+    angles: { mid: 'assets/bags/navy-45.png' }, edgeColor: '#1a1724' },
+  { name:'Denim Bucket',    eur:76, image:'assets/bags/denim.png',
+    colors:['#7AA8C8','#CDB78F','#3B2A1D'] },
+];
+
+const rail = document.getElementById('rail');
+const meta = document.getElementById('meta');
+const railWrap = document.getElementById('railWrap');
+const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let activeIdx = 2; // open on the Navy Bucket, matches current site default feel
+
+const REST_ANGLE = 78; // keep in sync with --rest in the CSS above
+const REST_IMG = 92, ACTIVE_IMG = 220;
+gsap.registerPlugin(Draggable, InertiaPlugin);
+
+// Pure calculation, no side effect — returns how far .rail needs to shift so
+// whichever bag is active lands exactly at viewport-center, not just the row
+// as a block. The active item is wider than the others (220px vs 92px, plus
+// padding), so a plain centered row drifts off-center toward whichever side
+// the active item sits on.
+//
+// currentWidths() reflects which single item is currently enlarged (always
+// activeIdx — sizes don't change again until a pick is actually committed).
+// shiftToCenterIndex(i, widths) is the general form: "what x would put item
+// i's center at viewport-center, given this widths array" — used both for
+// the real centerShift() and, below, to build the drag-to-browse candidates
+// (since while dragging, no item has resized yet, so every candidate shares
+// the same current widths). Pure math, not getBoundingClientRect, because
+// this also gets called the moment the active class toggles while GSAP's
+// width/height tween is still mid-flight — measuring the live DOM then would
+// read a half-animated value instead of where the bag is actually headed.
+const PAD_X = 18;
+function currentWidths(){
+  return BAGS.map((_, i) => (i === activeIdx ? ACTIVE_IMG : REST_IMG) + PAD_X * 2);
+}
+function shiftToCenterIndex(i, widths){
+  const total = widths.reduce((a, b) => a + b, 0);
+  let before = 0;
+  for (let k = 0; k < i; k++) before += widths[k];
+  const centerInRow = before + widths[i] / 2;
+  const rowLeftIfCentered = (railWrap.clientWidth - total) / 2;
+  const centerOnScreen = railWrap.getBoundingClientRect().left + rowLeftIfCentered + centerInRow;
+  return window.innerWidth / 2 - centerOnScreen;
+}
+function centerShift(){
+  if (matchMedia('(max-width:720px)').matches) return 0; // mobile keeps its own scroll/snap strip
+  return shiftToCenterIndex(activeIdx, currentWidths());
+}
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => gsap.set(rail, { x: centerShift() }), 120);
+});
+
+// Built ONCE — picking a bag only toggles classes on these persistent nodes,
+// so CSS transitions (and the one-shot swing keyframes below) actually get to run.
+// The previous version re-ran innerHTML on every click, which destroys and
+// recreates every node — transitions can't animate across that, only the
+// one keyframe animation that was still present ever visibly played.
+function buildItem(b, i){
+  const btn = document.createElement('button');
+  btn.className = 'hook-item' + (i === activeIdx ? ' active' : '');
+  btn.setAttribute('role', 'radio');
+  btn.setAttribute('aria-checked', String(i === activeIdx));
+  btn.dataset.i = i;
+  btn.setAttribute('aria-label', `${b.name}, €${b.eur}`);
+  // stagger timing per item so the rail doesn't sway in robotic unison
+  btn.style.setProperty('--sway-dur', (3.6 + i * 0.35).toFixed(2) + 's');
+  btn.style.setProperty('--sway-delay', (-(i * 0.9)).toFixed(2) + 's');
+  // Navy Bucket (so far the only bag with b.angles) gets a 3-layer "turnstack"
+  // instead of one plain <img> — front photo / 45° photo / flat edge-sliver,
+  // cross-faded by rotation angle (see updateTurnLayers() below). Every other
+  // bag keeps the original single-image markup, completely unaffected.
+  const visual = b.angles
+    ? `<span class="turnstack">
+         <img class="layer front" src="${b.image}" alt="${b.name}">
+         <img class="layer mid" src="${b.angles.mid}" alt="">
+         <span class="layer edge" style="background:linear-gradient(90deg,rgba(0,0,0,.4),${b.edgeColor} 35%,${b.edgeColor} 65%,rgba(0,0,0,.4))"></span>
+       </span>`
+    : `<img src="${b.image}" alt="${b.name}">`;
+  btn.innerHTML = `
+    <span class="knob"></span>
+    <span class="swing">
+      <span class="strap"></span>
+      <span class="bagwrap"><span class="breather">${visual}</span></span>
+    </span>
+  `;
+  return btn;
+}
+
+// Resolves to whatever GSAP should tween width/height on: the 3-layer
+// .turnstack for bags that have one, otherwise the plain <img>.
+function sizeTargetFor(btn){
+  return btn.querySelector('.turnstack') || btn.querySelector('img');
+}
+
+// Cross-fades the 3 layers by the bagwrap's LIVE rotationY during a pick
+// tween. Front/mid/edge opacities sum to ~1 with soft overlap bands, so
+// there's no double-dimmed gap at the handoff points. No-ops for any bag
+// without a .turnstack (i.e. everything except Navy right now).
+const TURN_T1 = 25, TURN_T2 = 60, TURN_FADE = 8; // degrees
+function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+function updateTurnLayers(btn, bagwrapEl){
+  const stack = btn.querySelector('.turnstack');
+  if (!stack) return;
+  const angle = Math.abs(gsap.getProperty(bagwrapEl, 'rotationY'));
+  const front = clamp01((TURN_T1 + TURN_FADE - angle) / (2 * TURN_FADE));
+  const edge = clamp01((angle - (TURN_T2 - TURN_FADE)) / (2 * TURN_FADE));
+  const mid = clamp01(1 - front - edge);
+  const [frontEl, midEl, edgeEl] = stack.children;
+  frontEl.style.opacity = front;
+  midEl.style.opacity = mid;
+  edgeEl.style.opacity = edge;
+}
+// Once a pick tween settles, hand the layers back to the plain CSS bookend
+// rules (resting → edge visible, active → front visible) instead of leaving
+// JS's last-frame inline opacity values in place permanently.
+function clearTurnLayers(btn){
+  const stack = btn.querySelector('.turnstack');
+  if (!stack) return;
+  for (const child of stack.children) child.style.opacity = '';
+}
+
+function buildRail(){
+  rail.innerHTML = '';
+  BAGS.forEach((b, i) => rail.appendChild(buildItem(b, i)));
+}
+
+function renderMeta(){
+  const b = BAGS[activeIdx];
+  meta.innerHTML = `
+    <div class="name">${b.name}</div>
+    <div class="price">€${b.eur} · handmade crochet</div>
+    <div class="swatches">${b.colors.map(c => `<span class="sw" style="background:${c}"></span>`).join('')}</div>
+    <div class="actions">
+      <button class="ghost">View details</button>
+      <button class="primary">Add to cart</button>
+    </div>
+  `;
+  meta.classList.remove('meta-in');
+  void meta.offsetWidth; // force reflow so the fade-in class re-triggers
+  meta.classList.add('meta-in');
+}
+
+// The actual pick/put-back motion, as one GSAP timeline per click. GSAP's
+// back/elastic eases overshoot past the target and settle on their own — no
+// need to hand-write intermediate keyframe percentages for that any more.
+// Every tween ends with clearProps so GSAP's inline style steps aside once
+// settled, handing the resting/active bookend values back to the plain CSS
+// rules declared above (keeps the CSS :hover peek on resting bags working,
+// and keeps GSAP from permanently overriding properties it's done with).
+function pickTimeline(oldBtn, newBtn){
+  const dur = prefersReduced ? 0 : 0.9;
+  const ease = prefersReduced ? 'none' : 'back.out(1.7)';
+  const tl = gsap.timeline();
+
+  if (oldBtn){
+    const oldWrap = oldBtn.querySelector('.bagwrap');
+    tl.to(oldBtn, { y: 18, scale: 0.86, duration: dur, ease, clearProps: 'transform' }, 0);
+    tl.to(oldWrap, {
+      rotationY: REST_ANGLE, duration: dur, ease, clearProps: 'transform',
+      onUpdate: () => updateTurnLayers(oldBtn, oldWrap),
+      onComplete: () => clearTurnLayers(oldBtn),
+    }, 0);
+    tl.to(sizeTargetFor(oldBtn), { width: REST_IMG, height: REST_IMG, duration: dur, ease, clearProps: 'width,height' }, 0);
+  }
+  const newWrap = newBtn.querySelector('.bagwrap');
+  tl.to(newBtn, { y: 6, scale: 1.04, duration: dur, ease, clearProps: 'transform' }, 0);
+  tl.to(newWrap, {
+    rotationY: 0, duration: dur, ease, clearProps: 'transform',
+    onUpdate: () => updateTurnLayers(newBtn, newWrap),
+    onComplete: () => clearTurnLayers(newBtn),
+  }, 0);
+  tl.to(sizeTargetFor(newBtn), { width: ACTIVE_IMG, height: ACTIVE_IMG, duration: dur, ease, clearProps: 'width,height' }, 0);
+  tl.to(rail, { x: centerShift(), duration: dur, ease }, 0);
+
+  return tl;
+}
+
+function setActive(newIdx){
+  if (newIdx === activeIdx) return;
+  const oldBtn = rail.querySelector(`.hook-item[data-i="${activeIdx}"]`);
+  const newBtn = rail.querySelector(`.hook-item[data-i="${newIdx}"]`);
+  activeIdx = newIdx;
+
+  if (oldBtn){
+    oldBtn.classList.remove('active');
+    oldBtn.setAttribute('aria-checked', 'false');
+  }
+  newBtn.classList.add('active');
+  newBtn.setAttribute('aria-checked', 'true');
+
+  pickTimeline(oldBtn, newBtn);
+  renderMeta();
+}
+
+rail.addEventListener('click', e => {
+  const btn = e.target.closest('.hook-item');
+  if (btn) setActive(Number(btn.dataset.i));
+});
+
+rail.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') setActive((activeIdx + 1) % BAGS.length);
+  if (e.key === 'ArrowLeft') setActive((activeIdx - 1 + BAGS.length) % BAGS.length);
+});
+
+// cursor-tilt parallax on the featured bag only — delegated so it keeps
+// working as the active item changes, no per-item listener bookkeeping
+if (!prefersReduced){
+  rail.addEventListener('pointermove', e => {
+    const btn = e.target.closest('.hook-item.active');
+    if (!btn) return;
+    const img = btn.querySelector('.bagwrap img');
+    const r = btn.querySelector('.bagwrap').getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    img.style.transform = `rotateY(${(px * 10).toFixed(2)}deg) rotateX(${(-py * 10).toFixed(2)}deg)`;
+  });
+  rail.addEventListener('pointerleave', () => {
+    const img = rail.querySelector('.hook-item.active .bagwrap img');
+    if (img) img.style.transform = '';
+  });
+}
+
+// Drag-to-browse: physically grab the rail and slide it, like pushing hangers
+// along a real rack, instead of only clicking a bag. Desktop only — mobile
+// already has its own native touch-scroll/snap strip (@media max-width:720px
+// above), and stacking GSAP's drag on top of that would just fight it.
+// Skipped entirely under prefers-reduced-motion, same as the other motion in
+// this file.
+let dragSnapIdx = activeIdx;
+if (!prefersReduced && !matchMedia('(max-width:720px)').matches){
+  Draggable.create(rail, {
+    type: 'x',
+    inertia: true,
+    dragClickables: true, // every draggable surface here IS a <button> (.hook-item) —
+                           // without this, Draggable refuses to start a drag from them
+                           // at all and only a plain click would ever work
+    cursor: 'grab',
+    activeCursor: 'grabbing',
+    onPress(){
+      // Candidates = "what x centers bag i" for i in 0..3, using today's widths
+      // (only activeIdx is enlarged while dragging — nothing resizes until the
+      // drag actually commits to a different bag). Bounds and the snap target
+      // below are both built from this same array so they stay consistent.
+      this.candidates = BAGS.map((_, i) => shiftToCenterIndex(i, currentWidths()));
+      const pad = 60; // a little give past the two end bags, so they don't feel wall-stuck
+      this.applyBounds({
+        minX: Math.min(...this.candidates) - pad,
+        maxX: Math.max(...this.candidates) + pad,
+      });
+    },
+    // Runs once per throw to pick the inertia target — InertiaPlugin uses this
+    // return value (not the raw release point) to shape the whole deceleration
+    // curve, so a fast flick naturally glides past nearby bags toward the one
+    // its momentum was actually headed for.
+    snap: {
+      x(value){
+        let bestIdx = 0, bestDist = Infinity;
+        this.candidates.forEach((c, i) => {
+          const d = Math.abs(c - value);
+          if (d < bestDist){ bestDist = d; bestIdx = i; }
+        });
+        dragSnapIdx = bestIdx;
+        return this.candidates[bestIdx];
+      },
+    },
+    // Fires once the inertia-driven glide finishes settling on its snap target —
+    // only then do we know which bag it landed on, so only then do we run the
+    // actual pick (flip + resize + the exact-center correction), same path a
+    // click would take.
+    onThrowComplete(){
+      setActive(dragSnapIdx);
+    },
+  });
+}
+
+buildRail();
+gsap.set(rail, { x: centerShift() }); // initial placement, no animation
+renderMeta();
+</script>
+</body>
+</html>

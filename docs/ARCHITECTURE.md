@@ -256,6 +256,19 @@ Beyond the hero's physics, small CSS-driven interactions were added for overall 
 - Cart badge + icon: a spring-pop / bump animation plays when an item is added (triggered off the real count increase in `renderBadge()`, not decoratively on every render).
 - Hero name/price/count: fades out and back in when switching bags via the arrows, instead of the text snapping instantly.
 
+## Prototypes / Concept Explorations
+
+### Wardrobe homepage (`mockup-wardrobe.html`)
+
+Standalone, not linked from `index.html` or any production page — a comparison prototype for a possible hero replacement: bags hang on a rail, turned edge-on at rest (`rotateY(var(--rest))`, ~78°), and "picking" one turns it to face forward, grows it, and centers it via a GSAP timeline (`back.out` easing — real overshoot, not hand-tuned keyframes).
+
+- Rail is draggable (GSAP Draggable + InertiaPlugin, loaded from cdnjs with SRI) — throwing it glides toward whichever bag the velocity was headed for via Draggable's `snap` + inertia, not just the nearest one at release.
+- Ambient motion (hanger sway, a breathing pulse on the active bag, cursor-tilt) is deliberately split across separate elements/properties so GSAP tweens and CSS animations never fight over the same `transform`.
+- **Multi-angle photo test (Navy Bucket only):** a flat photo rotated in CSS skews instead of turning and vanishes to a line near 90°. Tested replacing that with AI-generated angle photos (Gemini, prompts in `assets/bags/gemini-prompt-navy-*deg.txt`) swapped in by rotation threshold instead of skewing one photo across the whole turn. A 45° generation held up well (`assets/bags/navy-45.png`, chroma-keyed to transparent from the raw `Navy_45.jpg`); a ~78° near-edge-on attempt failed twice specifically on the handle geometry, so that range still falls back to a flat color sliver rather than a photo. Only Navy has this (`BAGS[i].angles`/`edgeColor` in the mockup's data) — the other three bags use the single-image behavior.
+- Full design-direction write-up (the idea, what's built, the photo-test results, open decisions, recommended next step): https://claude.ai/code/artifact/c7b46fd7-5dac-43a3-b169-fce7f4992599
+
+**Open decisions**, not yet made: whether this replaces the PixiJS hero or stays a parallel concept; how it'd scale past a curated handful of bags (the shop grid likely keeps doing the full-catalog job regardless); whether the steep-angle gap gets closed with real photography or just ships with the sliver fallback.
+
 ## Known Limitations & Future Work
 
 - No WebGL fallback (static image on old browsers)

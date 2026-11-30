@@ -1,0 +1,9 @@
+Using the attached photos as reference — the straight-on front view, and the three-quarter angled view — generate the same handmade navy-blue crocheted bucket bag turned much further around, almost all the way to its side profile, as if continuing the same turntable rotation further in the same direction as the three-quarter view.
+
+This needs to look like a real object rotating, not a different pose: the bag's visible width in this new image should be roughly HALF as wide as it appears in the three-quarter reference photo, because we are now looking at it from much closer to its side. Only a thin strip of the front crochet texture should still be visible along the leading edge — most of what's visible should be the bag's depth/side, compressed by the steep angle.
+
+The braided top handle is a looped strap — from this steep side angle it must appear as a thin, edge-on band (like looking at a ring from its side, not from above), NOT as a straight vertical column standing up tall. If the handle still reads as a wide, straight, upright shape, the rotation hasn't actually been applied — it needs to compress in width the same way the bag's body does.
+
+Keep identical: the deep navy color, the chunky bobble/loop crochet texture, the rounded-rectangular bucket silhouette tapering slightly at the base, and the same soft, even studio lighting with a subtle shadow beneath the bag.
+
+Background: pure solid black, no gradient, no studio props, no text, no logo, no model, no hands. Product photography only, centered in frame, same scale and crop as a typical e-commerce cutout shot.
