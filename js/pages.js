@@ -30,7 +30,7 @@
     if (el) {
       if (id === 'shop' && typeof window._shopRender === 'function') window._shopRender();
       el.classList.add('show');
-      A.opened(el, () => close(id));
+      A.opened(el, () => router.close());
     }
   }
 
@@ -44,6 +44,80 @@
   function closeAll() {
     document.querySelectorAll('.pg.show').forEach(el => { el.classList.remove('show'); A.closed(el, { restoreFocus: false }); });
   }
+
+  /* ── URL routing (hash) ──
+     #shop  #craft  #story  #help  #privacy  #terms  #shipping   a page
+     #bag/<bagId>                                                 product detail over the hero
+     #shop/<bagId>                                                product detail over the shop
+     The URL is the source of truth: Back/Forward and typed URLs are applied by apply();
+     opening something from the UI records a history entry with sync(); closing from the
+     UI (Back buttons, Escape) goes history.back() when the previous entry is exactly the
+     view underneath, so the browser history never fills up with dead entries.
+     Hashes that aren't ours (e.g. a Shoptet theme's #content skip link) are ignored. */
+  const P = window.PUQITO;
+  const ROUTE_OF = { shop: 'shop', 'pg-craft': 'craft', story: 'story', 'pg-help': 'help',
+                     'pg-privacy': 'privacy', 'pg-terms': 'terms', 'pg-shipping': 'shipping' };
+  const PAGE_OF = Object.fromEntries(Object.entries(ROUTE_OF).map(([id, r]) => [r, id]));
+  const baseUrl = () => location.pathname + location.search;
+  const openPageId = () => { const el = document.querySelector('.pg.show'); return el ? el.id : null; };
+  const detailBag = () => (typeof window._puqitoDetailBag === 'function' ? window._puqitoDetailBag() : null);
+
+  function hashFor(pageId, bagId) {
+    const r = pageId ? ROUTE_OF[pageId] : (bagId ? 'bag' : '');
+    return r ? '#' + r + (bagId ? '/' + bagId : '') : '';
+  }
+  function parse(h) {
+    if (!h || h === '#') return { page: null, bag: null };
+    const m = /^#([a-z]+)(?:\/([a-z0-9-]+))?$/.exec(h);
+    if (!m) return null;
+    if (m[1] === 'bag') return m[2] ? { page: null, bag: m[2] } : null;
+    return PAGE_OF[m[1]] ? { page: PAGE_OF[m[1]], bag: m[2] || null } : null;
+  }
+
+  let applying = false;
+  function apply() {
+    const want = parse(location.hash);
+    if (!want) return;                                       // not one of ours
+    applying = true;
+    try {
+      let idx = -1;
+      if (want.bag) {
+        idx = P.bags.findIndex(b => P.bagId(b) === want.bag);
+        if (idx < 0) {                                       // unknown/retired bag: drop it from the URL
+          want.bag = null;
+          history.replaceState(history.state, '', hashFor(want.page, null) || baseUrl());
+        }
+      }
+      if (want.page) { if (openPageId() !== want.page) open(want.page); }
+      else if (openPageId()) close(openPageId());           // one page at a time; restores focus to its opener
+      const shown = detailBag();
+      if (want.bag) { if (shown !== want.bag && typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(idx); }
+      else if (shown && typeof window._puqitoCloseDetail === 'function') window._puqitoCloseDetail();
+    } finally { applying = false; }
+  }
+
+  const router = {
+    /* the UI just changed what's open: record it as a new history entry */
+    sync() {
+      if (applying) return;
+      const h = hashFor(openPageId(), detailBag());
+      if (h === location.hash || (!h && !location.hash)) return;
+      history.pushState({ pq: 1, under: location.hash }, '', h || baseUrl());
+    },
+    /* the UI wants to close the top routed layer (detail first, then the page) */
+    close() {
+      const target = detailBag() ? hashFor(openPageId(), null) : '';
+      const st = history.state;
+      if (st && st.pq && (st.under || '') === target) { history.back(); return; }
+      history.replaceState(null, '', target || baseUrl());
+      apply();
+    },
+  };
+  P.router = router;
+  window.addEventListener('popstate', apply);
+  window.addEventListener('hashchange', apply);
+  // deep links (e.g. /#shop/navy-bucket): apply once every module has loaded
+  document.addEventListener('DOMContentLoaded', apply);
 
   /* ── mobile menu (burger) ── */
   const mobile = document.getElementById('mobile');
@@ -79,7 +153,7 @@
   // desktop nav
   function nav(id, pgId) {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('click', e => { e.preventDefault(); open(pgId); });
+    if (el) el.addEventListener('click', e => { e.preventDefault(); open(pgId); router.sync(); });
   }
   nav('t-shop',  'shop');
   nav('t-craft', 'pg-craft');
@@ -90,6 +164,8 @@
   document.getElementById('t-home').addEventListener('click', e => {
     e.preventDefault();
     closeAll();
+    if (typeof window._puqitoCloseDetail === 'function') window._puqitoCloseDetail({ restoreFocus: false });
+    router.sync();
   });
 
   // mobile nav
@@ -100,24 +176,26 @@
       const k = a.dataset.k;
       if (k === 'home') {
         closeAll();
+        if (typeof window._puqitoCloseDetail === 'function') window._puqitoCloseDetail({ restoreFocus: false });
         burger.focus({ preventScroll: true });
       } else {
         const id = NAV_MAP[k];
         if (id) open(id);
       }
+      router.sync();
     });
   });
 
   /* ── back buttons (data-close attribute) ── */
   document.querySelectorAll('.pg-back[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => close(btn.dataset.close));
+    btn.addEventListener('click', () => router.close());
   });
 
   /* Escape is handled centrally by PUQITO.a11y (closes the top overlay only) */
 
   /* ── Legal page links ── */
   document.querySelectorAll('.legal-link[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => open(btn.dataset.page));
+    btn.addEventListener('click', () => { open(btn.dataset.page); router.sync(); });
   });
 
   /* ── FAQ accordion ── */

@@ -301,8 +301,11 @@
     if(diving||!(ready||staticMode)) return; diving=true;
     document.querySelector('.ui').style.opacity=0;
     $('d-img').src=BAGS[curBag].image; $('d-img').alt=BAGS[curBag].name; syncMeta();
-    detailEl.classList.add('show'); A.opened(detailEl, closeDetail);
+    detailEl.classList.add('show'); A.opened(detailEl, closeDetailUI);
+    if(C.router) C.router.sync();                               // #bag/<id> in the URL
   }
+  /* user-initiated close (Back button, Escape) goes through the router so the URL/history follow */
+  function closeDetailUI(){ if(C.router) C.router.close(); else closeDetail(); }
   function closeDetail(opts){
     if(!detailEl.classList.contains('show')) return;
     detailEl.classList.remove('show'); A.closed(detailEl, opts);
@@ -339,7 +342,7 @@
   wireRadioGroup('sizes','.sz');
   $('sizes').querySelector('.sz[data-s="1"]').setAttribute('aria-checked','true');
   $('add').addEventListener('click',enterDetail);
-  $('dback').addEventListener('click',()=>closeDetail());
+  $('dback').addEventListener('click',closeDetailUI);
   document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>setSizeIdx(+el.dataset.s)));
   wireRadioGroup('d-sizes','.dsz');
   $('d-add').addEventListener('click',()=>{
@@ -386,8 +389,11 @@
     diving = true;
     $('d-img').src = BAGS[curBag].image; $('d-img').alt = BAGS[curBag].name;
     syncMeta();
-    detailEl.classList.add('show'); A.opened(detailEl, closeDetail);
+    detailEl.classList.add('show'); A.opened(detailEl, closeDetailUI);
+    if(C.router) C.router.sync();                               // no-op while the router itself is applying a URL
   };
+  /* which bag the detail overlay shows (null when closed) — read by the router */
+  window._puqitoDetailBag = () => detailEl.classList.contains('show') ? C.bagId(BAGS[curBag]) : null;
 
   /* expose: close the detail overlay (used by pages.js when navigating to another page) */
   window._puqitoCloseDetail = closeDetail;

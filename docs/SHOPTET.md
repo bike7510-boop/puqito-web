@@ -108,6 +108,13 @@ Shoptet admin → Appearance & Content → Editor → HTML Code → Footer:
 <script src="/user/documents/puqito/js/craft.js"></script>
 ```
 
+## Links and the Back button
+
+Views have hash URLs (`/#shop`, `/#shop/navy-bucket`, `/#craft`, …), so the browser's Back
+button moves between them and a product can be linked to directly. Check after embedding that
+the Shoptet theme doesn't use the same hashes for its own features (its `#content`-style skip
+links are fine — unknown hashes are ignored).
+
 ## How Checkout Works
 
 The Puqito blocks run on the Shoptet storefront itself, so checkout uses Shoptet's front-end cart API

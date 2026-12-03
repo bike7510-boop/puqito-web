@@ -167,6 +167,7 @@ All values are safe to tweak live in the browser console (e.g., `PUQITO.settings
 
 ### pages.js
 - Mobile menu (burger) — `PUQITO.mobileMenu.open/close`, registered with the overlay stack
+- URL routing (hash): `#shop`, `#craft`, `#story`, `#help`, `#privacy`, `#terms`, `#shipping`, and `#bag/<bagId>` / `#shop/<bagId>` for the product detail over the hero / the shop. `PUQITO.router.sync()` records a new history entry after a UI open; `PUQITO.router.close()` closes the top routed layer (history.back() when the previous entry is exactly the view underneath, else replaceState). Back/Forward, typed URLs and deep links are applied by `apply()`; hashes that aren't routes (e.g. a Shoptet theme's skip link) are ignored. The cart drawer and mobile menu are deliberately not routed. Hash URLs work on the Shoptet homepage because the hash never reaches the server — but they are not indexable as separate pages (see SEO).
 - Page navigation (Our Story, Help, Craft, etc.) — `open()` also closes the product detail overlay if one is showing, so navigating away from a detail view via the navbar doesn't leave it stacked underneath the new page
 - FAQ accordion — toggles `aria-expanded` on the trigger button alongside the open/closed class
 - Static page content (Privacy, Terms, Shipping)
