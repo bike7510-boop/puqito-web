@@ -4,12 +4,10 @@
    See docs/ARCHITECTURE.md for how the warp / physics work.
    ========================================================================== */
 (() => {
-  if(!window.PIXI){
-    const load=document.getElementById('load');
-    load.innerHTML='<img src="assets/bags/mocha.png" alt="Puqito handmade crochet bag" style="max-height:60vh;object-fit:contain;">';
-    return;
-  }
+  /* PixiJS is optional: if the CDN fails or WebGL is unavailable, the hero drops to a static
+     image (staticMode) but language/currency/menu/detail/add-to-cart below must still be wired. */
   const C = window.PUQITO;
+  const A = C.a11y;
   const T = C.i18n, S = C.settings;
   const BAGS = C.bags, COLORS = C.colors;
   const SIZE = S.sizes, VX = S.mesh.vx, VY = S.mesh.vy, RATE = S.rate;
@@ -37,34 +35,50 @@
     document.querySelectorAll('#mobile a').forEach(a=>a.textContent=t[a.dataset.k]);
     if(t) document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=t[el.dataset.i18n]; if(v===undefined) return;
       if(HTML_I18N_KEYS[el.dataset.i18n]) el.innerHTML=v; else el.textContent=v; });
-    document.querySelectorAll('#langDrop .menu button').forEach(b=>b.setAttribute('aria-checked',b.dataset.lang===l));
+    // accessible names (icon buttons, radiogroups) translate too
+    document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ const v=t[el.dataset.i18nAria]; if(v) el.setAttribute('aria-label',v); });
+    document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
     document.dispatchEvent(new CustomEvent('lang-changed',{detail:{lang:l}}));
     syncMeta();
   }
   function applyCur(c){
     cur=c; C.currentCurrency=c; $('curLbl').textContent=c==='EUR'?'EUR €':'CZK Kč';
-    document.querySelectorAll('#curDrop .menu button').forEach(b=>b.setAttribute('aria-checked',b.dataset.cur===c));
+    document.querySelectorAll('[data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur===c));
     document.dispatchEvent(new CustomEvent('currency-changed',{detail:{currency:c}}));
     syncMeta();
   }
 
-  /* ---------- navbar dropdowns / mobile menu ---------- */
-  function wireDrop(id){ const d=$(id);
-    d.querySelector('button').addEventListener('click',e=>{ e.stopPropagation();
-      document.querySelectorAll('.drop').forEach(x=>{ if(x!==d) x.classList.remove('open'); }); d.classList.toggle('open'); }); }
+  /* ---------- navbar dropdowns (the mobile menu lives in pages.js) ---------- */
+  function setDrop(d,open){ d.classList.toggle('open',open); d.querySelector('button').setAttribute('aria-expanded',open); }
+  function closeDrops(except){ document.querySelectorAll('.drop').forEach(x=>{ if(x!==except) setDrop(x,false); }); }
+  function wireDrop(id){ const d=$(id), trig=d.querySelector('button'), menu=d.querySelector('.menu');
+    menu.id=menu.id||id+'-menu'; trig.setAttribute('aria-controls',menu.id); trig.setAttribute('aria-expanded','false');
+    trig.addEventListener('click',e=>{ e.stopPropagation(); closeDrops(d); setDrop(d,!d.classList.contains('open'));
+      if(d.classList.contains('open')){ const cur=menu.querySelector('[aria-pressed="true"]')||menu.querySelector('button'); A.focus(cur); } });
+    d.addEventListener('keydown',e=>{ if(e.key==='Escape'&&d.classList.contains('open')){ e.preventDefault(); e.stopPropagation(); setDrop(d,false); trig.focus(); } });
+    // closing when focus leaves the dropdown keeps Tab order sane
+    d.addEventListener('focusout',e=>{ if(!d.contains(e.relatedTarget)) setDrop(d,false); }); }
   wireDrop('langDrop'); wireDrop('curDrop');
-  document.addEventListener('click',()=>document.querySelectorAll('.drop').forEach(x=>x.classList.remove('open')));
-  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{ applyLang(b.dataset.lang);
-    document.querySelectorAll('.drop').forEach(x=>x.classList.remove('open')); $('mobile').classList.remove('open'); }));
-  document.querySelectorAll('[data-cur]').forEach(b=>b.addEventListener('click',()=>{ applyCur(b.dataset.cur);
-    document.querySelectorAll('.drop').forEach(x=>x.classList.remove('open')); $('mobile').classList.remove('open'); }));
-  $('burger').addEventListener('click',()=>$('mobile').classList.toggle('open'));
+  document.addEventListener('click',()=>closeDrops());
+  const afterPick=(b)=>{ const inDrop=b.closest('.drop'); closeDrops(); if(inDrop) inDrop.querySelector('button').focus();
+    if(b.closest('#mobile') && C.mobileMenu) C.mobileMenu.close(true); };
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{ applyLang(b.dataset.lang); afterPick(b); }));
+  document.querySelectorAll('[data-cur]').forEach(b=>b.addEventListener('click',()=>{ applyCur(b.dataset.cur); afterPick(b); }));
+
+  /* ---------- reduced motion: the bag hangs still (no idle swing, breathing, wobble, slide-in) ---------- */
+  const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let still = !!(RM && RM.matches);
+  if(RM && RM.addEventListener) RM.addEventListener('change',e=>{ still=e.matches; });
 
   /* ---------- PixiJS setup ---------- */
   const heroEl=$('hero');
-  const app=new PIXI.Application({resizeTo:heroEl, backgroundAlpha:0, antialias:true,
-    resolution:Math.min(window.devicePixelRatio||1,2), autoDensity:true});
-  $('stage').appendChild(app.view); app.view.style.touchAction='none';
+  let app=null, staticMode=false;
+  try{
+    if(!window.PIXI) throw new Error('PixiJS not loaded');
+    app=new PIXI.Application({resizeTo:heroEl, backgroundAlpha:0, antialias:true,
+      resolution:Math.min(window.devicePixelRatio||1,2), autoDensity:true}); // throws without WebGL
+    $('stage').appendChild(app.view); app.view.style.touchAction='none';
+  }catch(e){ console.warn('[Puqito] hero: static fallback —', e && e.message); app=null; }
 
   let plane=null, posBuf=null;
   let rest=new Float32Array(VX*VY*2), flex=new Float32Array(VX*VY), strap=new Float32Array(VX*VY);
@@ -133,11 +147,12 @@
   function layout(){ const sw=Wd(), sh=Hd(), mob=sw<=780;
     baseScale=Math.min(sw,sh)*(mob?0.5:0.62)/Math.max(texW,texH); swingScale=mob?S.swing.mobileScale:1; posTargetX=sw/2; positionChrome(); }
   function positionChrome(){ /* positions handled by CSS */ }
-  function applyColor(){ const c=COLORS[colorSel], bag=BAGS[curBag];
+  function applyColor(){ if(!plane) return; const c=COLORS[colorSel], bag=BAGS[curBag];
     if(c.id==='orig'){ plane.texture=bag.colorTex; plane.tint=0xFFFFFF; } else { plane.texture=bag.lumaTex; plane.tint=parseInt(c.hex.slice(1),16); }
     posBuf=plane.geometry.getBuffer('aVertexPosition'); }
-  function showBag(dir){ const bag=BAGS[curBag]; buildMeta(bag); applyColor(); layout();
-    const d=dir||1; posX=posTargetX+d*Wd()*1.1; posVX=0; theta=-d*S.swing.arrival*swingScale; thetaVel=0; arrivalT=1; syncMeta(); }
+  function showBag(dir){ if(staticMode){ showStatic(); syncMeta(); return; }
+    const bag=BAGS[curBag]; buildMeta(bag); applyColor(); layout();
+    const d=dir||1; posX=still?posTargetX:posTargetX+d*Wd()*1.1; posVX=0; theta=still?0:-d*S.swing.arrival*swingScale; thetaVel=0; arrivalT=still?0:1; syncMeta(); }
 
 
   /* main loop */
@@ -149,7 +164,7 @@
     posVX+=(posTargetX-posX)*0.05*s; posVX*=Math.pow(0.86,s); posX+=posVX*s;
     // true pendulum restoring force (sin(theta), not theta) — negligibly different at small angles,
     // but lets the bag hang fractionally longer near the top of a big swing instead of snapping back linearly
-    thetaVel+=-Math.sin(theta)*S.swing.gravity*s; thetaVel+=-posVX*0.00018*swingScale*s; thetaVel+=Math.sin(time*0.5)*S.swing.idle*swingScale;
+    thetaVel+=-Math.sin(theta)*S.swing.gravity*s; thetaVel+=-posVX*0.00018*swingScale*s; if(!still) thetaVel+=Math.sin(time*0.5)*S.swing.idle*swingScale;
     thetaVel*=Math.pow(S.swing.damp,s); theta+=thetaVel*s; const maxT=S.swing.maxAngle*swingScale; if(theta>maxT)theta=maxT; else if(theta<-maxT)theta=-maxT;
     sizeCur+=(SIZE[sizeIdx]-sizeCur)*0.15*s; arrivalT=Math.max(0,arrivalT-dt*1.3);
 
@@ -170,7 +185,7 @@
     const d=posBuf.data, aT=arrivalT;
     for(let k=0;k<VX*VY;k++){
       let x=rest[k*2], y=rest[k*2+1];
-      if(flex[k]>0){
+      if(flex[k]>0 && !still){
         const ph=vJit[k*2], am=vJit[k*2+1];
         x+=Math.sin(time*1.2+x*0.02+y*0.02+ph)*4*am;
         y+=Math.cos(time*1.05+x*0.02+ph*0.6)*3*am;
@@ -209,8 +224,8 @@
     const tip=$('d-attr-tip'), tipTitle=$('d-attr-tip-title'), tipBody=$('d-attr-tip-body');
     function showTip(title,desc){ tipTitle.textContent=title; tipBody.textContent=desc; tip.hidden=false; }
     function hideTip(){ tip.hidden=true; }
-    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(b.stitching||'Stitch',b.stitchingDesc||''); }
-    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(b.strap||'Strap',b.strapDesc||''); }
+    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(b.stitching||T[lang].stitchLbl,b.stitchingDesc||''); }
+    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(b.strap||T[lang].strapLbl,b.strapDesc||''); }
     const cl=$('d-attr-tip-close'); if(cl){ cl.onclick=hideTip; }
     hideTip();
     // per-bag dimensions for selected size
@@ -257,26 +272,40 @@
     COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='sw'; s.style.background=c.css||c.hex; s.title=c.name;
       s.setAttribute('role','radio'); s.setAttribute('tabindex','0'); s.setAttribute('aria-label',c.name);
       s.setAttribute('aria-checked', i===colorSel);
-      s.addEventListener('click',()=>{ colorSel=i; document.querySelectorAll('.sw').forEach((e,j)=>e.setAttribute('aria-checked',j===colorSel)); applyColor(); if(ready) squashVel-=S.squash.impulse; });
+      s.addEventListener('click',()=>{ colorSel=i; document.querySelectorAll('.sw').forEach((e,j)=>e.setAttribute('aria-checked',j===colorSel)); applyColor(); if(ready&&!still) squashVel-=S.squash.impulse; });
       wrap.appendChild(s); });
     wireRadioGroup('swatches','.sw'); }
-  function go(dir){ let n=curBag; do{ n=(n+dir+BAGS.length)%BAGS.length; }while(BAGS[n].failed && n!==curBag);
-    curBag=n;
-    const metaEl=document.querySelector('.meta');
-    if(metaEl) metaEl.style.opacity=0;
-    showBag(dir);
-    if(metaEl) requestAnimationFrame(()=>requestAnimationFrame(()=>{ metaEl.style.opacity=1; }));
+  /* bags are prepared on demand (see ensure() below): stepping waits for the target bag,
+     `wanted` lets quick repeated clicks advance one bag each, and only the last request shows */
+  let wanted=null, goToken=0;
+  function go(dir){
+    if(!ready && !staticMode) return;
+    const token=++goToken, from=wanted==null?curBag:wanted;
+    let n=from; do{ n=(n+dir+BAGS.length)%BAGS.length; }while(BAGS[n].failed && n!==from);
+    wanted=n;
+    const land=()=>{ if(token!==goToken) return;
+      if(BAGS[n].failed){ wanted=null; return go(dir); }      // failed while loading: skip it
+      wanted=null; curBag=n;
+      const metaEl=document.querySelector('.meta');
+      if(metaEl) metaEl.style.opacity=0;
+      showBag(dir);
+      if(metaEl) requestAnimationFrame(()=>requestAnimationFrame(()=>{ metaEl.style.opacity=1; })); };
+    if(staticMode) land(); else ensure(n).then(land);
   }
 
   /* fade + slide transition -> open product detail */
+  const detailEl=$('detail');
+  detailEl.setAttribute('role','dialog'); detailEl.setAttribute('aria-modal','true'); detailEl.setAttribute('aria-labelledby','d-name');
+  A.register(detailEl,{ keep:['topbar','nav'], initial:'#dback' });
   function enterDetail(){
-    if(diving||!ready) return; diving=true;
+    if(diving||!(ready||staticMode)) return; diving=true;
     document.querySelector('.ui').style.opacity=0;
     $('d-img').src=BAGS[curBag].image; $('d-img').alt=BAGS[curBag].name; syncMeta();
-    $('detail').classList.add('show');
+    detailEl.classList.add('show'); A.opened(detailEl, closeDetail);
   }
-  function closeDetail(){
-    $('detail').classList.remove('show');
+  function closeDetail(opts){
+    if(!detailEl.classList.contains('show')) return;
+    detailEl.classList.remove('show'); A.closed(detailEl, opts);
     setTimeout(()=>{ diving=false; diveActive=false; document.querySelector('.ui').style.opacity=1; }, 300);
   }
   /* keep the detail-page size picker and hero size in sync so displayed price === cart price */
@@ -284,15 +313,16 @@
     sizeIdx=idx;
     document.querySelectorAll('.sz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx));
     document.querySelectorAll('#d-sizes .dsz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx));
-    if(ready) squashVel-=S.squash.impulse;
+    if(ready&&!still) squashVel-=S.squash.impulse;
     syncMeta();
   }
 
   $('next').addEventListener('click',()=>go(1));
   $('prev').addEventListener('click',()=>go(-1));
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&diving){ e.stopImmediatePropagation(); closeDetail(); return; }
-    if(diving)return; if(e.key==='ArrowRight')go(1); else if(e.key==='ArrowLeft')go(-1);
+    if(diving||A.isOpen()||e.defaultPrevented) return;
+    const tag=(e.target&&e.target.tagName)||''; if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if(e.key==='ArrowRight')go(1); else if(e.key==='ArrowLeft')go(-1);
   });
   function wireRadioGroup(containerId, itemSelector){
     const c=$(containerId); if(!c) return;
@@ -309,7 +339,7 @@
   wireRadioGroup('sizes','.sz');
   $('sizes').querySelector('.sz[data-s="1"]').setAttribute('aria-checked','true');
   $('add').addEventListener('click',enterDetail);
-  $('dback').addEventListener('click',closeDetail);
+  $('dback').addEventListener('click',()=>closeDetail());
   document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>setSizeIdx(+el.dataset.s)));
   wireRadioGroup('d-sizes','.dsz');
   $('d-add').addEventListener('click',()=>{
@@ -318,25 +348,18 @@
     const bag   = BAGS[curBag];
     const color = COLORS[colorSel];
     if (window.PUQITO && window.PUQITO.cart) {
-      window.PUQITO.cart.add({
-        bagIndex:  curBag,
-        bagName:   bag.name,
-        bagImage:  bag.image,
-        eur:       sizedPrice(bag.eur),
-        size:      szLabel,
-        colorName: color.name,
-        colorHex:  color.hex || null,
-      });
+      // reference only — cart.js resolves name/image/price from config at render time
+      window.PUQITO.cart.add({ bagId: C.bagId(bag), size: szLabel, colorId: color.id });
     }
     const b=$('d-add'); b.dataset.busy='1'; b.textContent='\u2713';
     setTimeout(()=>{ b.textContent=b.dataset.label||'Add to cart'; delete b.dataset.busy; },1100);
   });
 
   let swS=null;
-  app.view.addEventListener('pointerdown',e=>{ if(diving)return; swS={x:e.clientX,y:e.clientY}; });
+  if(app) app.view.addEventListener('pointerdown',e=>{ if(diving)return; swS={x:e.clientX,y:e.clientY}; });
   window.addEventListener('pointerup',e=>{ if(!ready||!swS||diving) return; const dx=e.clientX-swS.x, dy=e.clientY-swS.y; swS=null;
     if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.4) go(dx<0?1:-1);
-    else if(Math.abs(dx)<12 && Math.abs(dy)<12){
+    else if(Math.abs(dx)<12 && Math.abs(dy)<12 && !still){
       squashVel-=S.squash.impulse;
       // pendulum impulse: swing away from the tapped side, like a real hanger
       const tapDir = e.clientX > posX ? 1 : -1;
@@ -349,15 +372,21 @@
       waveT=time;
     } });
   window.addEventListener('pointercancel',()=>{ swS=null; });
-  window.addEventListener('resize',()=>{ if(ready) layout(); });
+  window.addEventListener('resize',()=>{ if(ready){ layout(); if(still) posX=posTargetX; } });
 
   /* expose: open detail for a specific bag index directly (no dive animation) */
   window._puqitoOpenDetail = function(idx) {
     curBag = ((idx % BAGS.length) + BAGS.length) % BAGS.length;
+    // the shop shows the original photo, so the cart must not inherit a yarn colour picked earlier in the hero
+    colorSel = 0; document.querySelectorAll('#swatches .sw').forEach((e,j)=>e.setAttribute('aria-checked',j===0));
+    // keep the hero on the same bag as the detail page (prepared on demand; rendering is paused under the overlay anyway)
+    if(staticMode) showBag(1);
+    else if(ready){ const want=curBag; ensure(want).then(()=>{ if(curBag===want && !BAGS[want].failed) showBag(1); }); }
+    else syncMeta();
     diving = true;
     $('d-img').src = BAGS[curBag].image; $('d-img').alt = BAGS[curBag].name;
     syncMeta();
-    $('detail').classList.add('show');
+    detailEl.classList.add('show'); A.opened(detailEl, closeDetail);
   };
 
   /* expose: close the detail overlay (used by pages.js when navigating to another page) */
@@ -373,20 +402,48 @@
 
   applyLang(lang); applyCur(cur);
 
-  function degradeToStatic(){
-    const load=$('load'); const b=BAGS.find(x=>x.colorTex) || BAGS[0];
-    load.innerHTML='<img src="'+b.image+'" alt="Puqito handmade crochet bag" style="max-height:60vh;object-fit:contain;">';
-    load.style.display='flex';
+  /* static hero: plain <img> of the current bag in #load; prev/next/detail/cart keep working,
+     yarn recolouring is hidden because it needs WebGL */
+  function showStatic(){
+    const load=$('load'); let img=load.querySelector('img');
+    if(!img){ img=document.createElement('img'); img.style.cssText='max-height:60vh;max-width:80%;object-fit:contain;';
+      img.onerror=()=>{ img.hidden=true; }; load.replaceChildren(img); }
+    const b=BAGS[curBag]; img.hidden=false; img.src=b.image; img.alt=b.name;
+  }
+  function degradeToStatic(e){
+    if(e) console.warn('[Puqito] hero: static fallback —', e && e.message);
+    staticMode=true; ready=false; plane=null;
+    if(app){ try{ app.destroy(true); }catch(_){} app=null; }
+    colorSel=0; // 'orig' = real photo colours; recolouring is unavailable
+    const pal=$('palette'); if(pal) pal.hidden=true;
+    const load=$('load'); load.classList.add('static'); load.style.display='flex';
+    const ok=BAGS.findIndex(b=>!b.failed); if(ok>=0 && BAGS[curBag].failed) curBag=ok;
+    showStatic(); syncMeta();
   }
 
-  Promise.all(BAGS.map(prep)).then(()=>{
-    const firstOk=BAGS.findIndex(b=>b.colorTex);
-    if(firstOk<0){ degradeToStatic(); return; }
+  /* Prepare bags lazily: the first usable bag is shown as soon as IT is ready, the rest are
+     decoded one at a time when the browser is idle (or immediately if the visitor navigates
+     to one first) — instead of downloading + pixel-processing every bag before anything shows. */
+  const prepping=BAGS.map(()=>null);
+  function ensure(i){ return prepping[i] || (prepping[i]=prep(BAGS[i])); }
+  const idle=()=>new Promise(r=>(window.requestIdleCallback||((f)=>setTimeout(f,200)))(()=>r(),{timeout:2000}));
+  async function firstUsable(){ for(let i=0;i<BAGS.length;i++){ await ensure(i); if(BAGS[i].colorTex) return i; } return -1; }
+  async function warmRest(){ for(let i=0;i<BAGS.length;i++){ if(prepping[i]) continue; await idle(); if(!app) return; await ensure(i); } }
+
+  if(!app){ degradeToStatic(); }
+  else firstUsable().then(firstOk=>{
+    if(firstOk<0){ degradeToStatic(new Error('no bag image loaded')); return; }
     curBag=firstOk;
     try{
       plane=new PIXI.SimplePlane(BAGS[curBag].colorTex, VX, VY); app.stage.addChild(plane);
       posBuf=plane.geometry.getBuffer('aVertexPosition');
-      buildSwatches(); ready=true; showBag(1); app.ticker.add(update); $('load').style.display='none';
-    }catch(e){ degradeToStatic(); }
+      buildSwatches(); ready=true; showBag(1);
+      // a runtime error in the render loop must not spam every frame or freeze the hero
+      const tick=()=>{ try{ update(); }catch(err){ app.ticker.remove(tick); degradeToStatic(err); } };
+      app.ticker.add(tick); $('load').style.display='none';
+      // nothing to see behind a page/detail/drawer/menu: stop rendering (saves CPU/battery)
+      document.addEventListener('overlay-changed',e=>{ if(!app) return; if(e.detail.open) app.ticker.stop(); else app.ticker.start(); });
+      warmRest();
+    }catch(err){ degradeToStatic(err); }
   }).catch(degradeToStatic);
 })();

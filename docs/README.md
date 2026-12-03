@@ -41,17 +41,19 @@ Edit `js/config.js`, array `PUQITO.bags`:
 - `name` — display name
 - `eur` — base price (CZK auto-converts via `settings.rate`)
 - `image` — path to transparent PNG
-- `shoptetGuid` — Shoptet product GUID (from Shoptet admin → Products)
+- `id` — stable slug; saved carts reference it, never change once live
+- `shoptetCodes` — Shoptet product/variant codes per size (and `size/colour`), see `docs/SHOPTET.md`
 - `desc` — short emotional description
 - `dims` — dimensions for S/M/L sizes
 - `material` — material description
 
 ```javascript
 {
+  id: 'navy-bucket',
   name: 'Navy Bucket',
   eur: 78,
   image: 'assets/bags/navy.png',
-  shoptetGuid: 'abc123def456',  // from Shoptet
+  shoptetCodes: { M: 'PQ-NAVY-M' },  // from Shoptet
   desc: 'Deep, grounded, effortlessly put-together.',
   dims: { S: '22 × 20 × 10 cm', M: '26 × 24 × 12 cm', L: '30 × 28 × 14 cm' },
   material: '100% natural cotton yarn · drawstring closure',
@@ -72,7 +74,7 @@ PUQITO.shoptet = {
 };
 ```
 
-Then set `shoptetGuid` for each bag (found in Shoptet admin). When checkout is clicked, cart.js chains add-to-cart redirects to Shoptet.
+Then set `shoptetCodes` for each bag (Shoptet admin → Products → Code). Checkout adds the items to Shoptet's own cart via `shoptet.cartShared.addToCart`.
 
 ### Change Theme Colors
 Edit `css/style.css`, `:root` variables: `--bg`, `--brown`, `--accent`, etc.

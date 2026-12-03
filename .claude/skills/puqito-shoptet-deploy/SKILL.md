@@ -1,6 +1,6 @@
 ---
 name: puqito-shoptet-deploy
-description: Walk through deploying or updating Puqito on Shoptet (FTP upload, HTML block embed, header/footer script wiring, checkout GUID config). Use when the user wants to publish Puqito to their Shoptet store, update already-deployed Shoptet assets, or debug a Shoptet checkout/image issue.
+description: Walk through deploying or updating Puqito on Shoptet (FTP upload, HTML block embed, header/footer script wiring, checkout product-code config). Use when the user wants to publish Puqito to their Shoptet store, update already-deployed Shoptet assets, or debug a Shoptet checkout/image issue.
 ---
 
 # Deploy Puqito to Shoptet
@@ -16,10 +16,11 @@ as custom HTML blocks that call out to CSS/JS uploaded via FTP. Full reference:
    placeholder (`https://puqito.myshoptet.com` is a known placeholder still
    sitting in `index.html`'s canonical URL/OG/JSON-LD per Known Limitations —
    check those too if this is a production go-live, not just a content push).
-2. Every bag in `PUQITO.bags[]` intended to be purchasable has a real
-   `shoptetGuid` (Shoptet admin → Products → copy the GUID). A bag without one
-   is silently skipped in the checkout redirect chain — not an error, just
-   missing from the cart.
+2. Every bag in `PUQITO.bags[]` intended to be purchasable has
+   `shoptetCodes` for every size (and every `size/colourId` combination sold)
+   — Shoptet admin → Products → Code. A missing code blocks checkout for that
+   line with a visible message. Set `PUQITO.shoptet.cartPath` (`/kosik/` for
+   CZ/SK stores).
 
 ## Deploy steps
 
@@ -33,32 +34,34 @@ as custom HTML blocks that call out to CSS/JS uploaded via FTP. Full reference:
 3. **Homepage HTML block**: embed the hero/shop/overlay markup (see
    `docs/SHOPTET.md` for the exact block skeleton) — note Shoptet's HTML block
    editor caps at ~8192 characters, which is why CSS/JS load externally rather
-   than inline. Update every `assets/bags/*.png` path to the uploaded
-   `/user/documents/puqito/assets/bags/*.png` path inside this block.
+   than inline. Update every `assets/bags/*.webp` path to the uploaded
+   `/user/documents/puqito/assets/bags/*.webp` path (upload the .png masters too — og:image uses them) inside this block.
 4. **Footer scripts**: Shoptet admin → Appearance & Content → Editor → HTML
    Code → Footer → the PixiJS CDN `<script>` (keep its pinned SRI
    `integrity`/`crossorigin` attributes — don't drop them when copying) then
-   `config.js`, `i18n.js`, `hero.js`, `shop.js`, `pages.js`, `cart.js` in that
-   order from `/user/documents/puqito/js/`.
+   `config.js`, `i18n.js`, `a11y.js`, `hero.js`, `shop.js`, `pages.js`,
+   `cart.js`, `craft.js` in that order from `/user/documents/puqito/js/`
+   (`a11y.js` must load before hero/pages/cart — they register overlays with it).
 
 ## Checkout mechanics (for debugging, not just deploying)
 
-Checkout builds one `{storeUrl}/action/CartContent/add?productGuid=...&count=...`
-URL per cart item and chains them via redirects (last item → ... → first item
-→ `{storeUrl}/cart/`). If checkout lands on the store homepage instead of a
-pre-filled cart, `storeUrl` is unset; if an item is missing from the Shoptet
-cart, that item's `shoptetGuid` is unset or wrong.
+Checkout calls Shoptet's front-end API `shoptet.cartShared.addToCart({
+productCode, amount }, true)` once per cart line, sequentially, waiting for
+`ShoptetCartAddCartItem` / `ShoptetCartAddCartItemFailed` (8 s timeout), then
+navigates to `PUQITO.shoptet.cartPath`. Accepted lines leave the Puqito cart.
+If the page is opened outside Shoptet (no `window.shoptet`), it only opens
+`storeUrl`. A wrong variant in Shoptet's cart = wrong code in `shoptetCodes`.
 
 ## Verification checklist (don't call this done until each is checked)
 
 - [ ] `storeUrl` set to the real domain (not a placeholder)
-- [ ] Every sellable bag has a correct `shoptetGuid`
+- [ ] Every sellable bag/size/colour has a correct `shoptetCodes` entry
 - [ ] CSS/JS/assets uploaded to the exact FTP path referenced by the header
       link and script tags
 - [ ] Homepage HTML block's image paths point at the uploaded asset path, not
       the repo-relative `assets/bags/...` path
-- [ ] Open browser console while clicking "Checkout" — confirm the generated
-      redirect chain has the right product GUIDs and count
+- [ ] On the live store, click "Checkout" with 2+ lines (one recoloured) —
+      Shoptet's cart must show each variant with the right amount
 - [ ] Place a real test order through to Shoptet checkout at least once
 - [ ] Mobile check: hamburger menu, 2-column shop grid
 - [ ] Yarn recoloring still works post-deploy (confirms images are same-origin)

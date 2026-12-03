@@ -58,6 +58,13 @@ instead of guessing — "feels nice" in isolation isn't the bar here.
       the shop grid should close on its own, not also close the shop page
       behind it).
 
+- [ ] If `css/style.css` changed: run `python3 scripts/scope-css.py --check`
+      (every rule must start with `#puqito`; run the script without `--check`
+      to add missing prefixes). New markup must live inside `<div id="puqito">`.
+      Rely on explicit styles, not browser defaults overridden by attributes:
+      `#puqito *` is reset with `all: revert`, which ignores presentational
+      attributes like `width=`/`align=` on HTML elements (SVG is exempt).
+
 ## Before calling it done
 
 - Run `puqito-local-preview` to confirm the change actually works in a

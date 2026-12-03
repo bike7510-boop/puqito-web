@@ -166,6 +166,7 @@ All values are safe to tweak live in the browser console (e.g., `PUQITO.settings
 - Click handlers for detail overlay
 
 ### pages.js
+- Mobile menu (burger) — `PUQITO.mobileMenu.open/close`, registered with the overlay stack
 - Page navigation (Our Story, Help, Craft, etc.) — `open()` also closes the product detail overlay if one is showing, so navigating away from a detail view via the navbar doesn't leave it stacked underneath the new page
 - FAQ accordion — toggles `aria-expanded` on the trigger button alongside the open/closed class
 - Static page content (Privacy, Terms, Shipping)
@@ -179,7 +180,10 @@ All values are safe to tweak live in the browser console (e.g., `PUQITO.settings
 - Shoptet checkout redirect chain — opens with `noopener`; does **not** currently pass size/color to Shoptet (see Known Limitations)
 
 ### i18n.js
-- Language strings (EN/SK/CZ) — all three blocks carry the same 59 keys
+- Language strings (EN/SK/CZ) — all three blocks carry the same 101 keys
+- `data-i18n="key"` sets an element's text; `data-i18n-aria="key"` sets its `aria-label` (icon buttons, radiogroups). Text next to an icon must be wrapped in its own `<span data-i18n>` — translating the button itself would wipe the `<svg>`
+- Counts use `Intl.PluralRules` with `itemsOne` / `itemsFew` / `itemsMany` (SK/CZ need three forms: 1 kabelka · 2–4 kabelky · 5+ kabeliek/kabelek)
+- Deliberately English in all languages: the "Made for your moments." slogan, product names/copy and yarn colour names from `config.js`, and the legal pages' body text
 - Shop filter labels (`filters`, `filterType`, `filterAll`, `sortPriceAsc`, …) — actually consumed by shop.js
 - Craft page copy (`craftYarnH`, `craftStitchIntro`, `craftNoBags`, …) — consumed by craft.js and `index.html`'s `data-i18n` attributes
 - Page content
@@ -199,7 +203,7 @@ All values are safe to tweak live in the browser console (e.g., `PUQITO.settings
 - Stitch patterns (`PUQITO.stitches`) — id, name, desc, bag assignments
 - Strap styles (`PUQITO.straps`) — id, name, desc, variants (shoulder/crossbody)
 - Yarn/material info (`PUQITO.yarn`) — quality cards for Craft page
-- Shoptet store URL and product GUIDs
+- Shoptet store URL, cart path and product/variant codes (`shoptetCodes`, `PUQITO.shoptetCode`)
 - Physics/motion tuning parameters
 - `PUQITO.currentCurrency` — single source of truth for the active currency, and `PUQITO.fmtPrice()` reads from it (previously each of hero.js/cart.js/shop.js parsed the `#curLbl` DOM text independently, which produced three slightly different price formats)
 
@@ -234,6 +238,7 @@ Cross-module state that used to be re-derived independently in each file now liv
 | Current language | hero.js (`applyLang`) | `lang-changed` | shop.js (re-render filter labels), craft.js (re-render card chrome) |
 | Current currency | config.js (`PUQITO.currentCurrency`), set by hero.js (`applyCur`) | `currency-changed` | cart.js (re-render drawer), shop.js (re-render grid prices) |
 | Cart contents | cart.js (`PUQITO.cart`) | `cart-changed` | cart.js itself (badge + drawer) |
+| Overlay stack (pages, detail, drawer, mobile menu) | a11y.js (`PUQITO.a11y`) | `overlay-changed` (`{open, top}`) | hero.js (pauses PixiJS rendering while covered) |
 
 This replaced an earlier approach where cart.js and shop.js each ran a `MutationObserver` on `#curLbl`'s text content to detect currency switches, and `PUQITO.fmtPrice()` re-parsed that same DOM text on every call.
 
@@ -244,6 +249,13 @@ This replaced an earlier approach where cart.js and shop.js each ran a `Mutation
 - The third-party PixiJS `<script>` tag is pinned with Subresource Integrity (`integrity`/`crossorigin`).
 - Cart drawer rows are rendered via DOM APIs, not `innerHTML`, since row data comes from `localStorage` (see cart.js above).
 - A single visually-hidden `<h1>` anchors the page; secondary pages use `<h2>` for their headings.
+- **Overlay stack (`js/a11y.js`, `PUQITO.a11y`)** — every overlay calls `A.register(el, {keep, initial})` once, then `A.opened(el, closeFn)` / `A.closed(el)`. The stack moves focus into the overlay (`initial` selector, else first focusable) and back to the opener on close; makes every other top-level child of `#puqito` `inert` except the overlay and its `keep` ids (pages/detail/menu keep `topbar`+`nav`, the drawer keeps `cart-overlay`); keeps closed overlays `inert` (the off-screen drawer is not Tab-reachable); and owns Escape (closes the top overlay only). Opening an overlay without `A.opened` breaks all of this — always go through it.
+- Cart drawer and product detail are `role="dialog" aria-modal="true"`; pages are labelled `role="region"`s; dropdown/burger/shop-filter toggles expose `aria-expanded`; language, currency and shop filters use `aria-pressed`.
+- Shop cards are `role="button"` with `tabindex="0"`, Enter/Space and an accessible name ("Navy Bucket, €78"); re-renders (filters, currency, cart rows) put focus back on the equivalent control.
+- The cart button's name includes the count, and adding to cart is announced via a polite live region (`A.announce`).
+- `:focus-visible` shows a 2px `--ink` outline everywhere inside `#puqito`.
+- `--muted` is `#6F5F4C` (4.5:1 on `--bg`, 5.1:1 on `--paper`, WCAG AA); the original `#A28F77` was 2.3:1.
+- `prefers-reduced-motion`: the hero bag hangs still (no idle swing, edge breathing, arrival slide/wobble, tap ripple), overlays appear without slide/scale, the loader shimmer stops. PixiJS stops rendering while any overlay covers the hero.
 
 ## Motion / Micro-interactions
 
@@ -273,7 +285,9 @@ Standalone, not linked from `index.html` or any production page — a comparison
 
 - No WebGL fallback (static image on old browsers)
 - Yarn recoloring requires CORS + local server (canvas pixel reading)
-- Shoptet GUIDs must be manually set in `config.js`
-- No product variants (size/color only) — the Shoptet checkout redirect currently sends only `productGuid` + `count`; a cart with the same bag in two different sizes collapses to one base-priced line item until the Shoptet variant parameters are wired up
+- CSS is scoped under `#puqito` (`scripts/scope-css.py`; `--check` fails on any unscoped rule). Theme rules with ids/`!important`, and theme `svg{…}` rules, can still reach Puqito elements; Puqito element ids (`#nav`, `#hero`, `#shop`, …) must not collide with ids in the Shoptet theme, or `getElementById` picks the theme element
+- Fixed overlays (`#detail`, `.pg`, `#mobile`, cart drawer) assume the Puqito bar sits at the top of the viewport (`inset:98px …`); embedded lower on a Shoptet page they cover the theme header
+- Shoptet product/variant codes must be set manually in `config.js` (`shoptetCodes`); lines without a code block checkout
+- Every yarn colour sold online needs its own Shoptet variant code per size; Shoptet's price list is binding, so keep `eur` in sync
 - Canonical URL, OG image, and JSON-LD (`index.html`) still point at `https://puqito.myshoptet.com`, a placeholder — needs the real production domain once this static site is deployed
 - Legal pages (Privacy/Terms/Shipping) and product content (bag descriptions, yarn/stitch/strap copy in `config.js`) are English-only; only UI chrome is fully translated in all three languages

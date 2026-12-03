@@ -147,9 +147,11 @@ Accessible via footer or menu:
 - **Checkout button** → chains Shoptet add-to-cart redirects (opens in a new tab with `noopener`)
 
 ### Cart Persistence
-- All items saved to `localStorage` (key: `puqito_cart`)
-- Persists across page reloads and browser sessions
-- Corrupted or unexpected data in `localStorage` is discarded rather than breaking the cart/checkout
+- All items saved to `localStorage` (key: `puqito_cart`) as `{ bagId, size, colorId, qty }` only — name, image and price are resolved from `config.js` at render time, so price changes and catalog reordering apply to existing carts
+- Persists across page reloads and browser sessions, and syncs between open tabs
+- Old-format carts are migrated by bag name; items whose bag no longer exists, or with invalid quantities, are dropped
+- If `localStorage` is blocked or full, the cart still works for the current page (it just isn't saved)
+- In CZK each line is rounded to 10 Kč first and the total is the sum of the displayed lines
 - Cart badge in navbar shows item count
 
 ### Add to Cart Flow
@@ -163,12 +165,12 @@ Accessible via footer or menu:
 
 When user clicks "Checkout" in cart drawer:
 
-1. **Validate:** cart.js checks if Shoptet store URL is configured
-2. **Build chain:** for each item, create an add-to-cart URL with product GUID and quantity
-3. **Redirect sequence:** item 1 adds → redirects to item 2 add → … → final redirect to Shoptet `/cart/`
-4. **Open Shoptet:** user lands on pre-filled cart, completes checkout
+1. **Validate:** every cart line needs a Shoptet code for its size/colour; otherwise checkout is blocked and the drawer names the bag(s)
+2. **Add:** lines are added one by one via Shoptet's `shoptet.cartShared.addToCart({ productCode, amount })`, waiting for Shoptet's success/failure event
+3. **Hand over:** accepted lines leave the Puqito cart; on full success the user goes to Shoptet's cart page (`PUQITO.shoptet.cartPath`)
+4. **Errors:** on failure the drawer shows a message and keeps the remaining lines
 
-If no product GUIDs are set, checkout goes to store homepage only.
+Outside the Shoptet storefront (local preview) checkout shows a message and opens the store in a new tab. Details: `docs/SHOPTET.md`.
 
 ## Micro-interactions
 

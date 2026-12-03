@@ -5,54 +5,115 @@
    ========================================================================== */
 (() => {
   const KEY = 'puqito_cart';
+  const P = window.PUQITO;
+  const SIZES = ['S', 'M', 'L'];
+  const MAX_QTY = 99;
 
-  function isValidItem(i) {
-    return i && typeof i === 'object' &&
-      typeof i.bagName === 'string' && typeof i.eur === 'number' &&
-      typeof i.qty === 'number' && i.qty > 0;
+  /* Stored item shape (v2): { bagId, size: 'S'|'M'|'L', colorId, qty }.
+     Name, image and price are NEVER stored — they are resolved from config.js at
+     render time, so reordering PUQITO.bags or changing a price can't corrupt saved carts. */
+  const bagById   = id => P.bags.find(b => P.bagId(b) === id) || null;
+  const colorById = id => P.colors.find(c => c.id === id) || P.colors[0];
+
+  function normalize(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    let { bagId, size, colorId, qty } = raw;
+    // migrate v1 items ({ bagIndex, bagName, eur, colorName, … }) by name, not by index
+    if (!bagId && typeof raw.bagName === 'string') {
+      const b = P.bags.find(x => x.name === raw.bagName); bagId = b && P.bagId(b);
+    }
+    if (!colorId && typeof raw.colorName === 'string') {
+      const c = P.colors.find(x => x.name === raw.colorName); colorId = c && c.id;
+    }
+    if (!bagById(bagId)) return null;                    // product no longer exists
+    if (!SIZES.includes(size)) size = 'M';
+    if (typeof colorId !== 'string' || !P.colors.some(c => c.id === colorId)) colorId = P.colors[0].id;
+    qty = Number(qty);
+    if (!Number.isInteger(qty) || qty < 1) return null;   // rejects 1.5, Infinity, NaN, '3'
+    qty = Math.min(MAX_QTY, qty);
+    return { bagId, size, colorId, qty };
   }
   function load() {
-    try {
-      const v = JSON.parse(localStorage.getItem(KEY));
-      return Array.isArray(v) ? v.filter(isValidItem) : [];
-    } catch { return []; }
+    let v;
+    try { v = JSON.parse(localStorage.getItem(KEY)); } catch { return []; }
+    if (!Array.isArray(v)) return [];
+    // re-merge lines that collapse to the same product after migration
+    const out = [];
+    v.map(normalize).filter(Boolean).forEach(i => {
+      const same = out.find(o => o.bagId === i.bagId && o.size === i.size && o.colorId === i.colorId);
+      if (same) same.qty = Math.min(MAX_QTY, same.qty + i.qty); else out.push(i);
+    });
+    return out;
   }
-  function save(items) { localStorage.setItem(KEY, JSON.stringify(items)); }
-  function notify()    { document.dispatchEvent(new CustomEvent('cart-changed')); }
+  // storage can be blocked (privacy mode, policy) or full: the cart keeps working in memory
+  function save(items) {
+    try { localStorage.setItem(KEY, JSON.stringify(items)); }
+    catch (e) { console.warn('[Puqito] cart not persisted:', e && e.message); }
+  }
+  function notify() { document.dispatchEvent(new CustomEvent('cart-changed')); }
+
+  /* unit price in EUR for a size, same rounding as the hero/detail page */
+  function unitEur(bag, size) {
+    return Math.round(bag.eur * P.settings.sizes[Math.max(0, SIZES.indexOf(size))]);
+  }
 
   const cart = {
     items: load(),
 
+    /* add({ bagId, size, colorId }) */
     add(item) {
-      const existing = this.items.find(i =>
-        i.bagIndex === item.bagIndex && i.size === item.size && i.colorName === item.colorName
-      );
-      if (existing) { existing.qty++; }
-      else           { this.items.push({ ...item, qty: 1 }); }
+      const n = normalize({ ...item, qty: 1 });
+      if (!n) { console.warn('[Puqito] cart.add: unknown product', item); return; }
+      if (item.colorId !== n.colorId) console.warn('[Puqito] cart.add: unknown colour', item.colorId, '→ Original');
+      const existing = this.items.find(i => i.bagId === n.bagId && i.size === n.size && i.colorId === n.colorId);
+      if (existing) existing.qty = Math.min(MAX_QTY, existing.qty + 1);
+      else this.items.push(n);
       save(this.items); notify();
     },
 
     remove(idx) {
+      if (!this.items[idx]) return;
       this.items.splice(idx, 1);
       save(this.items); notify();
     },
 
     updateQty(idx, qty) {
+      if (!this.items[idx]) return;
+      qty = Number(qty);
+      if (!Number.isInteger(qty)) return;
       if (qty < 1) { this.remove(idx); return; }
-      this.items[idx].qty = qty;
+      this.items[idx].qty = Math.min(MAX_QTY, qty);
       save(this.items); notify();
     },
 
     clear() { this.items = []; save(this.items); notify(); },
 
+    /* resolve a stored item against the current catalog (null if the bag vanished) */
+    resolve(item) {
+      const bag = bagById(item.bagId); if (!bag) return null;
+      const color = colorById(item.colorId);
+      return { ...item, bag, color, name: bag.name, image: bag.image, colorName: color.name, unitEur: unitEur(bag, item.size) };
+    },
+
     getCount() { return this.items.reduce((s, i) => s + i.qty, 0); },
 
-    getTotal() {
-      return this.items.reduce((s, i) => s + i.eur * i.qty, 0);
-    },
+    /* line total in the CURRENT currency: unit price rounded first, then × qty */
+    lineAmount(item) { const r = this.resolve(item); return r ? P.convert(r.unitEur) * item.qty : 0; },
+
+    /* total in the CURRENT currency = sum of the displayed line totals */
+    getTotalAmount() { return this.items.reduce((s, i) => s + this.lineAmount(i), 0); },
+
+    /* total in EUR (e.g. for analytics) */
+    getTotal() { return this.items.reduce((s, i) => { const r = this.resolve(i); return s + (r ? r.unitEur * i.qty : 0); }, 0); },
   };
 
-  window.PUQITO.cart = cart;
+  P.cart = cart;
+
+  // keep several open tabs in sync (another tab saved the cart)
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY && e.key !== null) return;
+    cart.items = load(); notify();
+  });
 
   /* ── helpers ──────────────────────────────────────────────────────────── */
   const fmtPrice = window.PUQITO.fmtPrice;
@@ -67,12 +128,30 @@
   const checkoutBtn = document.getElementById('cart-checkout');
 
   /* ── open / close ─────────────────────────────────────────────────────── */
-  function openDrawer()  { drawer.classList.add('open'); overlay.classList.add('open'); renderDrawer(); }
-  function closeDrawer() { drawer.classList.remove('open'); overlay.classList.remove('open'); }
+  const A = P.a11y;
+  // modal: everything else goes inert; the dimmed backdrop stays clickable to close
+  A.register(drawer, { keep: ['cart-overlay'], initial: '#cart-close' });
+  function openDrawer()  { renderDrawer(); drawer.classList.add('open'); overlay.classList.add('open'); A.opened(drawer, closeDrawer); }
+  function closeDrawer() {
+    if (!drawer.classList.contains('open')) return;
+    drawer.classList.remove('open'); overlay.classList.remove('open'); A.closed(drawer);
+  }
 
   /* ── render ───────────────────────────────────────────────────────────── */
   function renderDrawer() {
-    totalEl.textContent = fmtPrice(cart.getTotal());
+    // remember which row control had focus so a rebuild doesn't drop keyboard users on <body>
+    const f = document.activeElement;
+    const had = f && itemsEl.contains(f) ? { idx: +f.dataset.idx, kind: f.classList.contains('cart-rm') ? 'rm' : 'qty' + f.dataset.delta } : null;
+    renderRows();
+    if (!had) return;
+    const rows = itemsEl.querySelectorAll('.cart-item');
+    const row = rows[Math.min(had.idx, rows.length - 1)];
+    const sel = had.kind === 'rm' ? '.cart-rm' : '.cart-qty-btn[data-delta="' + had.kind.slice(3) + '"]';
+    const target = (row && row.querySelector(sel)) || (row && row.querySelector('button')) || document.getElementById('cart-close');
+    if (target) target.focus({ preventScroll: true });
+  }
+  function renderRows() {
+    totalEl.textContent = P.fmtAmount(cart.getTotalAmount());
     checkoutBtn.disabled = cart.items.length === 0;
 
     itemsEl.innerHTML = '';
@@ -82,38 +161,43 @@
     }
     emptyEl.style.display = 'none';
 
-    cart.items.forEach((item, idx) => {
+    cart.items.forEach((stored, idx) => {
+      const item = cart.resolve(stored); if (!item) return;
       const row = document.createElement('div');
       row.className = 'cart-item';
 
       const img = document.createElement('img');
-      img.className = 'cart-item-img'; img.src = item.bagImage; img.alt = item.bagName;
+      img.className = 'cart-item-img'; img.src = item.image; img.alt = item.name;
 
       const info = document.createElement('div');
       info.className = 'cart-item-info';
       const name = document.createElement('div');
-      name.className = 'cart-item-name'; name.textContent = item.bagName;
+      name.className = 'cart-item-name'; name.textContent = item.name;
       info.appendChild(name);
-      const meta = [item.size, item.colorName !== 'Original' ? item.colorName : ''].filter(Boolean).join(' \u00b7 ');
+      const meta = [item.size, item.colorId !== P.colors[0].id ? item.colorName : ''].filter(Boolean).join(' \u00b7 ');
       if (meta) {
         const metaEl = document.createElement('div');
         metaEl.className = 'cart-item-meta'; metaEl.textContent = meta;
         info.appendChild(metaEl);
       }
       const price = document.createElement('div');
-      price.className = 'cart-item-price'; price.textContent = fmtPrice(item.eur);
+      price.className = 'cart-item-price'; price.textContent = P.fmtAmount(cart.lineAmount(stored));
+      if (item.qty > 1) price.title = item.qty + ' \u00d7 ' + fmtPrice(item.unitEur);
       info.appendChild(price);
 
       const ctrl = document.createElement('div');
       ctrl.className = 'cart-item-ctrl';
       const dec = document.createElement('button');
       dec.className = 'cart-qty-btn'; dec.dataset.idx = idx; dec.dataset.delta = '-1'; dec.textContent = '\u2212';
+      dec.setAttribute('aria-label', A.t('cartLess', { item: item.name }));
       const qty = document.createElement('span');
       qty.className = 'cart-qty'; qty.textContent = item.qty;
       const inc = document.createElement('button');
       inc.className = 'cart-qty-btn'; inc.dataset.idx = idx; inc.dataset.delta = '1'; inc.textContent = '+';
+      inc.setAttribute('aria-label', A.t('cartMore', { item: item.name }));
       const rm = document.createElement('button');
       rm.className = 'cart-rm'; rm.dataset.idx = idx; rm.textContent = '\u00d7';
+      rm.setAttribute('aria-label', A.t('cartRemove', { item: item.name }));
       ctrl.append(dec, qty, inc, rm);
 
       row.append(img, info, ctrl);
@@ -127,6 +211,9 @@
     const n = cart.getCount();
     badge.textContent = n;
     badge.style.display = n > 0 ? 'flex' : 'none';
+    badge.setAttribute('aria-hidden', 'true');           // the count is in the button's name instead
+    iconWrap.setAttribute('aria-label', n > 0 ? A.t('cartAriaCount', { n }) : A.t('cartAria'));
+    if (n > lastCount) A.announce(A.t('cartAdded', { n }));
     if (n > lastCount) {
       badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
       iconWrap.classList.remove('bump'); void iconWrap.offsetWidth; iconWrap.classList.add('bump');
@@ -156,6 +243,9 @@
     if (drawer.classList.contains('open')) renderDrawer();
   });
 
+  // the button's accessible name is translated
+  document.addEventListener('lang-changed', () => renderBadge());
+
   // re-render prices when currency switches
   document.addEventListener('currency-changed', () => {
     if (drawer.classList.contains('open')) renderDrawer();
@@ -164,59 +254,103 @@
   renderBadge();
 
   /* ── Shoptet checkout ─────────────────────────────────────────────────── */
-  const SHOPTET = window.PUQITO.shoptet || {};
-  const BAGS    = window.PUQITO.bags;
+  /* The page runs ON the Shoptet storefront, so items go straight into Shoptet's
+     real cart via its front-end API, one at a time, waiting for Shoptet's own
+     success/failure events. All-or-nothing up front: if any line has no product
+     code, nothing is sent and the customer is told which bag is the problem.
+     https://developers.shoptet.com/templates/add-to-cart-javascript/ */
+  const SHOPTET = P.shoptet || {};
+  const ADD_TIMEOUT_MS = 8000;
 
-  /**
-   * Build a Shoptet add-to-cart URL for one item.
-   * Format: {storeUrl}/action/CartContent/add?productGuid={guid}&count={qty}
-   * If no GUID is set for this product, falls back to the store homepage.
-   */
-  function shoptetAddUrl(item, redirectUrl) {
-    const base = (SHOPTET.storeUrl || '').replace(/\/$/, '');
-    const bag  = BAGS[item.bagIndex];
-    const guid = bag && bag.shoptetGuid;
-    if (!base) return null;
-    if (!guid) return base; // no GUID yet → go to store homepage
-    let url = base + '/action/CartContent/add?productGuid=' + encodeURIComponent(guid) +
-              '&count=' + item.qty;
-    if (redirectUrl) url += '&redirectTo=' + encodeURIComponent(redirectUrl);
-    return url;
+  function t(key) {
+    const l = document.documentElement.lang === 'cs' ? 'cz' : document.documentElement.lang;
+    const T = P.i18n || {};
+    return (T[l] && T[l][key]) || (T.en && T.en[key]) || '';
   }
 
-  /**
-   * Redirect to Shoptet, pre-filling the cart with all items.
-   * Shoptet doesn't support batch add, so we chain add-to-cart redirects:
-   * item[n] adds to cart → redirects to item[n-1] add → … → final checkout page.
-   * Items are chained last-to-first so the redirect resolves in order.
-   */
-  function goToShoptet() {
-    const base = (SHOPTET.storeUrl || '').replace(/\/$/, '');
-    if (!base) {
-      alert('Our store link isn’t available right now. Please try again shortly or email hello@puqito.com.');
+  // status line under the checkout button (created once, announced to screen readers)
+  const msgEl = document.createElement('div');
+  msgEl.className = 'cart-msg'; msgEl.setAttribute('role', 'status'); msgEl.hidden = true;
+  checkoutBtn.insertAdjacentElement('afterend', msgEl);
+  function showMsg(text, isError) {
+    msgEl.textContent = text; msgEl.hidden = !text;
+    msgEl.classList.toggle('is-error', !!isError);
+  }
+  document.addEventListener('cart-changed', () => showMsg(''));
+
+  const shoptetApi = () => {
+    const s = window.shoptet;
+    return s && s.cartShared && typeof s.cartShared.addToCart === 'function' ? s.cartShared : null;
+  };
+
+  /* Add one product and resolve true/false on Shoptet's events (or timeout). */
+  function addOne(api, productCode, amount) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = ok => {
+        if (done) return; done = true; clearTimeout(timer);
+        document.removeEventListener('ShoptetCartAddCartItem', onOk);
+        document.removeEventListener('ShoptetCartAddCartItemFailed', onFail);
+        resolve(ok);
+      };
+      const onOk = () => finish(true), onFail = () => finish(false);
+      const timer = setTimeout(() => finish(false), ADD_TIMEOUT_MS);
+      document.addEventListener('ShoptetCartAddCartItem', onOk);
+      document.addEventListener('ShoptetCartAddCartItemFailed', onFail);
+      try { api.addToCart({ productCode, amount }, true); }
+      catch (e) { console.warn('[Puqito] shoptet addToCart threw:', e); finish(false); }
+    });
+  }
+
+  let checkingOut = false;
+  async function checkout() {
+    if (checkingOut || cart.items.length === 0) return;
+
+    const lines = cart.items.map(i => {
+      const r = cart.resolve(i);
+      return { item: i, r, code: r ? P.shoptetCode(r.bag, i.size, i.colorId) : null };
+    });
+    const missing = lines.filter(l => !l.code);
+    if (missing.length) {
+      const names = missing.map(l => l.r ? [l.r.name, l.item.size, l.item.colorId !== P.colors[0].id ? l.r.colorName : ''].filter(Boolean).join(' \u00b7 ') : l.item.bagId);
+      console.warn('[Puqito] checkout blocked, no Shoptet code for:', names);
+      showMsg(t('coMissing') + ' ' + names.join(', ') + '. ' + t('coMissingHint'), true);
       return;
     }
 
-    const items = cart.items;
-    if (items.length === 0) return;
-
-    // Check if any item has a GUID — if not, just go to store
-    const anyGuid = items.some(i => BAGS[i.bagIndex] && BAGS[i.bagIndex].shoptetGuid);
-    if (!anyGuid) {
-      window.open(base, '_blank', 'noopener');
+    const api = shoptetApi();
+    if (!api) {
+      // opened outside the Shoptet storefront (local preview, direct link)
+      const base = (SHOPTET.storeUrl || '').replace(/\/$/, '');
+      showMsg(t('coOffsite'), false);
+      if (base) window.open(base, '_blank', 'noopener');
       return;
     }
 
-    // Chain redirects from last item to first
-    const checkout = base + '/cart/';
-    let nextUrl = checkout;
-    for (let i = items.length - 1; i >= 0; i--) {
-      nextUrl = shoptetAddUrl(items[i], nextUrl) || nextUrl;
+    checkingOut = true; checkoutBtn.disabled = true;
+    const label = checkoutBtn.textContent; checkoutBtn.textContent = t('coBusy') || label;
+    const added = [];
+    try {
+      for (const l of lines) {
+        const ok = await addOne(api, l.code, l.item.qty);
+        if (!ok) break;
+        added.push(l.item);
+      }
+    } finally {
+      checkingOut = false; checkoutBtn.textContent = label;
+      checkoutBtn.disabled = cart.items.length === 0;
     }
-    window.open(nextUrl, '_blank', 'noopener');
+
+    // remove what Shoptet now holds, so a retry never adds the same line twice
+    added.forEach(item => { const idx = cart.items.indexOf(item); if (idx >= 0) cart.items.splice(idx, 1); });
+    if (added.length) { save(cart.items); notify(); }
+
+    if (added.length === lines.length) {
+      window.location.href = SHOPTET.cartPath || '/kosik/';
+    } else {
+      showMsg(t('coFailed'), true);
+    }
   }
 
-  document.getElementById('cart-checkout').addEventListener('click', () => {
-    if (cart.items.length > 0) goToShoptet();
-  });
+  checkoutBtn.addEventListener('click', checkout);
 })();

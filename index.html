@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="pq-standalone" lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,13 +28,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=11">
 <noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
-<link rel="preload" href="assets/bags/mocha.png" as="image" fetchpriority="high">
+<link rel="preload" href="assets/bags/mocha.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
 </head>
 <body>
+<!-- #puqito: every Puqito element lives inside this root; css/style.css is scoped to it
+     so it can be loaded site-wide on Shoptet without touching theme pages -->
+<div id="puqito">
   <noscript><div style="background:var(--brown);color:#EFE6D4;text-align:center;padding:12px 24px;font-size:13px;letter-spacing:.04em">JavaScript is required to view this site. <a href="https://puqito.myshoptet.com" style="color:#EFE6D4;text-decoration:underline">Visit our store directly →</a></div></noscript>
 
   <!-- announcement bar -->
@@ -49,14 +51,14 @@
     <div class="right">
       <div class="drop" id="langDrop">
         <button id="langBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg><span id="langLbl">English</span></button>
-        <div class="menu"><button data-lang="en" aria-checked="true">English</button><button data-lang="sk">Slovenčina</button><button data-lang="cz">Čeština</button></div>
+        <div class="menu"><button data-lang="en">English</button><button data-lang="sk">Slovenčina</button><button data-lang="cz">Čeština</button></div>
       </div>
       <div class="drop" id="curDrop">
         <button id="curBtn"><span id="curLbl">EUR €</span></button>
-        <div class="menu"><button data-cur="EUR" aria-checked="true">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
+        <div class="menu"><button data-cur="EUR">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
       </div>
       <button class="icon cart-icon-wrap" id="cart-icon-btn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg><span id="cart-badge" style="display:none">0</span></button>
-      <button id="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button id="burger" aria-label="Menu" data-i18n-aria="ariaMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </header>
 
@@ -67,17 +69,17 @@
     <div class="mrow"><button data-cur="EUR">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
   </div>
 
-  <h1 class="sr-only">Puqito — handmade crochet bags</h1>
+  <h1 class="sr-only" data-i18n="h1">Puqito — handmade crochet bags</h1>
 
   <!-- hero (interactive product viewer) -->
   <div id="hero">
     <div id="stage"></div>
     <div id="load"></div>
     <div class="ui">
-      <button class="chev left" id="prev" aria-label="Prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="chev right" id="next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches" role="radiogroup" aria-label="Yarn color"></div></div>
-      <div class="sizes" id="sizes" role="radiogroup" aria-label="Size"><div class="sz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div><div class="sz" data-s="1" role="radio" tabindex="0" aria-checked="false">M</div><div class="sz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div></div>
+      <button class="chev left" id="prev" aria-label="Prev" data-i18n-aria="ariaPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="chev right" id="next" aria-label="Next" data-i18n-aria="ariaNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches" role="radiogroup" aria-label="Yarn color" data-i18n-aria="ariaYarn"></div></div>
+      <div class="sizes" id="sizes" role="radiogroup" aria-label="Size" data-i18n-aria="sizeLbl"><div class="sz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div><div class="sz" data-s="1" role="radio" tabindex="0" aria-checked="false">M</div><div class="sz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div></div>
       <div class="meta"><div class="name" id="bname">—</div><div class="price" id="bprice">—</div><div class="count" id="bcount">01 / 04</div></div>
       <div class="tagline">Made for your moments.</div>
       <div class="hint" id="t-hint">← → shapes · palette = yarn · tap the bag</div>
@@ -91,9 +93,9 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="shop">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
-      <span class="pg-title">Shop</span>
+      <span class="pg-title" data-i18n="shop">Shop</span>
     </div>
     <div class="shop-mobile-bar">
       <button class="shop-filter-toggle" id="shop-filter-toggle">
@@ -126,7 +128,7 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="story">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
       <span class="pg-title" data-i18n="story">Our Story</span>
     </div>
@@ -161,7 +163,7 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="pg-help">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
       <span class="pg-title" data-i18n="help">Help</span>
     </div>
@@ -193,7 +195,7 @@
         <div class="help-section-title" data-i18n="contactTitle">Get in touch</div>
         <div class="help-contact-cards">
           <div class="help-contact-card">
-            <div class="help-contact-type">Email</div>
+            <div class="help-contact-type" data-i18n="contactEmail">Email</div>
             <div class="help-contact-val"><a href="mailto:hello@puqito.com">hello@puqito.com</a></div>
           </div>
           <div class="help-contact-card">
@@ -218,9 +220,9 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="pg-privacy">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
-      <span class="pg-title">Privacy Policy</span>
+      <span class="pg-title" data-i18n="legalPrivacy">Privacy Policy</span>
     </div>
     <div class="legal-body">
       <p class="legal-date">Last updated: July 2026</p>
@@ -256,9 +258,9 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="pg-terms">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
-      <span class="pg-title">Terms &amp; Conditions</span>
+      <span class="pg-title" data-i18n="legalTerms">Terms &amp; Conditions</span>
     </div>
     <div class="legal-body">
       <p class="legal-date">Last updated: July 2026</p>
@@ -300,9 +302,9 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="pg-shipping">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
-      <span class="pg-title">Shipping &amp; Returns</span>
+      <span class="pg-title" data-i18n="legalShipping">Shipping &amp; Returns</span>
     </div>
     <div class="legal-body">
       <div class="shipping-cards">
@@ -361,21 +363,21 @@
         </div>
         <div class="d-attrs" id="d-attrs">
           <div class="d-attr-group">
-            <div class="d-attr-label">Stitch</div>
-            <button class="d-attr-circle" id="d-stitch-circle" aria-label="Stitch detail">
+            <div class="d-attr-label" data-i18n="stitchLbl">Stitch</div>
+            <button class="d-attr-circle" id="d-stitch-circle" aria-label="Stitch detail" data-i18n-aria="ariaStitchDetail">
               <span id="d-stitch-val"></span>
             </button>
           </div>
           <div class="d-attr-group">
-            <div class="d-attr-label">Strap</div>
-            <button class="d-attr-circle" id="d-strap-circle" aria-label="Strap detail">
+            <div class="d-attr-label" data-i18n="strapLbl">Strap</div>
+            <button class="d-attr-circle" id="d-strap-circle" aria-label="Strap detail" data-i18n-aria="ariaStrapDetail">
               <span id="d-strap-val"></span>
             </button>
           </div>
         </div>
         <!-- attr tooltip -->
         <div class="d-attr-tip" id="d-attr-tip" hidden>
-          <button class="d-attr-tip-close" id="d-attr-tip-close" aria-label="Close">&times;</button>
+          <button class="d-attr-tip-close" id="d-attr-tip-close" aria-label="Close" data-i18n-aria="ariaClose">&times;</button>
           <div class="d-attr-tip-title" id="d-attr-tip-title"></div>
           <div class="d-attr-tip-body" id="d-attr-tip-body"></div>
         </div>
@@ -386,7 +388,7 @@
         <div class="ddesc" id="d-desc"></div>
         <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
         <div class="dslbl" id="d-sizelbl">Size</div>
-        <div class="dsizes" id="d-sizes" role="radiogroup" aria-label="Size">
+        <div class="dsizes" id="d-sizes" role="radiogroup" aria-label="Size" data-i18n-aria="sizeLbl">
           <div class="dsz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div>
           <div class="dsz" data-s="1" role="radio" tabindex="0" aria-checked="true">M</div>
           <div class="dsz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div>
@@ -395,19 +397,19 @@
         <div class="d-trust">
           <div class="d-trust-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            Handmade in Slovakia
+            <span data-i18n="trust1">Handmade in Slovakia</span>
           </div>
           <div class="d-trust-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            Free shipping over €100
+            <span data-i18n="trust2">Free shipping over €100</span>
           </div>
           <div class="d-trust-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            14-day returns
+            <span data-i18n="trust3">14-day returns</span>
           </div>
           <div class="d-trust-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            No two pieces alike
+            <span data-i18n="trust4">No two pieces alike</span>
           </div>
         </div>
         <button class="dadd" id="d-add">Add to cart</button>
@@ -417,23 +419,23 @@
 
   <!-- cart drawer -->
   <div id="cart-overlay"></div>
-  <div id="cart-drawer">
+  <div id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
     <div class="cart-drawer-head">
-      <span class="cart-drawer-title">Your cart</span>
-      <button id="cart-close" aria-label="Close cart">&times;</button>
+      <h2 class="cart-drawer-title" id="cart-title" data-i18n="cartTitle">Your cart</h2>
+      <button id="cart-close" aria-label="Close cart" data-i18n-aria="ariaCloseCart">&times;</button>
     </div>
     <div id="cart-empty" class="cart-empty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg>
-      <span>Your cart is empty.</span>
+      <span data-i18n="cartEmpty">Your cart is empty.</span>
     </div>
     <div id="cart-items" class="cart-items"></div>
     <div class="cart-drawer-foot">
       <div class="cart-subtotal-row">
-        <span class="cart-subtotal-lbl">Total</span>
+        <span class="cart-subtotal-lbl" data-i18n="cartTotal">Total</span>
         <span id="cart-total" class="cart-subtotal-val">—</span>
       </div>
-      <button class="cart-checkout-btn" id="cart-checkout">Checkout on Shoptet</button>
-      <div class="cart-shoptet-note">You'll be redirected to our Shoptet store to complete payment securely.</div>
+      <button class="cart-checkout-btn" id="cart-checkout" data-i18n="cartCheckout">Checkout on Shoptet</button>
+      <div class="cart-shoptet-note" data-i18n="cartNote">You'll be redirected to our Shoptet store to complete payment securely.</div>
     </div>
   </div>
 
@@ -442,7 +444,7 @@
     <div class="pg-bar">
       <button class="pg-back" data-close="pg-craft">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg>
-        Back
+        <span data-i18n="back">Back</span>
       </button>
       <span class="pg-title" data-i18n="craft">Craft</span>
     </div>
@@ -476,11 +478,14 @@
   <!-- config first, then the app -->
   <!-- localStorage notice (one-time, dismissed via localStorage flag) -->
   <div id="storage-notice" style="display:none">
-    <span>This site uses localStorage to remember your cart and language preference. No tracking cookies.</span>
-    <button id="storage-notice-close" aria-label="Dismiss">OK</button>
+    <span data-i18n="noticeText">This site uses localStorage to remember your cart and language preference. No tracking cookies.</span>
+    <button id="storage-notice-close" aria-label="Dismiss" data-i18n-aria="ariaDismiss">OK</button>
   </div>
+</div><!-- /#puqito -->
 
-  <script src="js/config.js?v=6"></script>
+  <!-- PixiJS loads here, not in <head>: it was render-blocking (~450 KB) and only hero.js needs it -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
+  <script src="js/config.js?v=10"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
   (function(){
@@ -526,11 +531,12 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/hero.js?v=17"></script>
-  <script src="js/shop.js?v=5"></script>
-  <script src="js/pages.js?v=5"></script>
-  <script src="js/cart.js?v=7"></script>
+  <script src="js/i18n.js?v=9"></script>
+  <script src="js/a11y.js?v=2"></script>
+  <script src="js/hero.js?v=24"></script>
+  <script src="js/shop.js?v=8"></script>
+  <script src="js/pages.js?v=7"></script>
+  <script src="js/cart.js?v=12"></script>
   <script src="js/craft.js?v=2"></script>
   <script>
   (function(){

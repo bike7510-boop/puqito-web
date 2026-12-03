@@ -13,24 +13,29 @@ PUQITO.shoptet = {
 };
 ```
 
-### 2. Set Product GUIDs
-For each bag in `PUQITO.bags`, add the Shoptet product GUID:
+### 2. Set Product Codes
+Checkout adds items with Shoptet's product **code** (the "Code" column in Shoptet admin → Products;
+each variant has its own). For each bag in `PUQITO.bags`, map sizes — and any yarn colours you sell — to codes:
 
 ```javascript
 {
+  id: 'navy-bucket',
   name: 'Navy Bucket',
   eur: 78,
-  image: 'assets/bags/navy.png',
-  shoptetGuid: 'abc123def456-xyz789',  // From Shoptet admin
-  desc: 'Deep, grounded, effortlessly put-together.',
-  dims: { S: '22 × 20 × 10 cm', M: '26 × 24 × 12 cm', L: '30 × 28 × 14 cm' },
-  material: '100% natural cotton yarn · drawstring closure',
+  image: 'assets/bags/navy.webp',
+  shoptetCodes: {                      // Shoptet product/variant codes
+    S: 'PQ-NAVY-S', M: 'PQ-NAVY-M', L: 'PQ-NAVY-L',   // original photo colour
+    'M/blush': 'PQ-NAVY-M-BLUSH',                     // size M in yarn colour 'blush'
+  },
+  ...
 }
 ```
 
-**To find the GUID:**
-1. Shoptet admin → Products → select product
-2. In the URL or product details, copy the product GUID (UUID format)
+- `'S'` / `'M'` / `'L'` keys apply **only to the original photo colour**.
+- A recoloured bag needs an exact `'<size>/<colour id>'` key (colour ids are in `PUQITO.colors`).
+  There is deliberately no fallback to the plain size code, so a wrong colour is never shipped.
+- A cart line without a code blocks checkout and tells the customer which bag it is.
+- Set `PUQITO.shoptet.cartPath` to your cart page (`/kosik/` on CZ/SK stores, `/cart/` on EN).
 
 ### 3. Upload Files to Shoptet
 Use FTP to upload to your Shoptet account:
@@ -41,10 +46,12 @@ Use FTP to upload to your Shoptet account:
 ├─ js/
 │  ├─ config.js
 │  ├─ i18n.js
+│  ├─ a11y.js
 │  ├─ hero.js
 │  ├─ shop.js
 │  ├─ pages.js
-│  └─ cart.js
+│  ├─ cart.js
+│  └─ craft.js
 └─ assets/
    ├─ logo/
    └─ bags/
@@ -59,10 +66,20 @@ Shoptet admin → Appearance & Content → Editor → HTML Code → Header:
 <link rel="stylesheet" href="/user/documents/puqito/css/style.css">
 ```
 
+The header is **site-wide**, so `style.css` is scoped: every rule starts with `#puqito`
+and only matches inside the Puqito block. Theme pages (product, cart, checkout) are not
+affected, and a reset (`all: revert`) keeps most theme rules out of the Puqito block.
+Theme rules that use ids or `!important` can still leak in — check the homepage after
+switching themes.
+
 ### 5. Embed Hero on Homepage
 Create an HTML block on your Shoptet homepage. Copy the following and insert into a custom block:
 
+Everything **must** sit inside one `<div id="puqito">` wrapper (copy it from `index.html`,
+from `<div id="puqito">` to `</div><!-- /#puqito -->`); without it nothing is styled.
+
 ```html
+<div id="puqito">
 <div id="topbar"><!-- topbar content --></div>
 <div id="navbar"><!-- navbar content --></div>
 <div id="hero"><!-- hero section --></div>
@@ -70,7 +87,8 @@ Create an HTML block on your Shoptet homepage. Copy the following and insert int
 <div id="story"><!-- our story overlay --></div>
 <div id="pg-help"><!-- help overlay --></div>
 <div id="pg-detail"><!-- product detail overlay --></div>
-<!-- Update image paths: assets/bags/*.png → /user/documents/puqito/assets/bags/*.png -->
+</div><!-- /#puqito -->
+<!-- Update image paths: assets/bags/*.webp → /user/documents/puqito/assets/bags/*.webp -->
 ```
 
 **Note:** Shoptet's HTML block editor has a ~8192 character limit, so CSS/JS are loaded externally (see step 4).
@@ -79,50 +97,52 @@ Create an HTML block on your Shoptet homepage. Copy the following and insert int
 Shoptet admin → Appearance & Content → Editor → HTML Code → Footer:
 
 ```html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
 <script src="/user/documents/puqito/js/config.js"></script>
 <script src="/user/documents/puqito/js/i18n.js"></script>
+<script src="/user/documents/puqito/js/a11y.js"></script>
 <script src="/user/documents/puqito/js/hero.js"></script>
 <script src="/user/documents/puqito/js/shop.js"></script>
 <script src="/user/documents/puqito/js/pages.js"></script>
 <script src="/user/documents/puqito/js/cart.js"></script>
+<script src="/user/documents/puqito/js/craft.js"></script>
 ```
 
 ## How Checkout Works
 
-When a customer clicks "Checkout" in the cart drawer:
+The Puqito blocks run on the Shoptet storefront itself, so checkout uses Shoptet's front-end cart API
+([docs](https://developers.shoptet.com/templates/add-to-cart-javascript/)) instead of URL redirects:
 
-1. `cart.js` validates that `PUQITO.shoptet.storeUrl` is configured
-2. For each item in the cart, it constructs a Shoptet add-to-cart URL:
-   ```
-   {storeUrl}/action/CartContent/add?productGuid={guid}&count={qty}
-   ```
-3. URLs are **chained** with redirects (last item → first item → cart page):
-   - Item N adds to Shoptet cart → redirects to Item N-1 add URL
-   - Item N-1 adds → redirects to Item N-2 add URL
-   - ... → final redirect to `{storeUrl}/cart/`
-4. Customer lands on Shoptet checkout with pre-filled cart
-5. Shoptet handles payment, shipping, order confirmation
+1. `cart.js` looks up a Shoptet code for every cart line (`PUQITO.shoptetCode`). If any line has
+   none, nothing is sent and the drawer lists the bags that can't be ordered yet.
+2. Lines are added **one at a time** with `shoptet.cartShared.addToCart({ productCode, amount }, true)`,
+   waiting for Shoptet's `ShoptetCartAddCartItem` (success) or `ShoptetCartAddCartItemFailed` event
+   (8 s timeout = failure).
+3. Every line Shoptet accepted is removed from the Puqito cart, so a retry never doubles an item.
+4. If all lines were added, the customer is sent to `PUQITO.shoptet.cartPath`; otherwise the drawer
+   shows an error and keeps the remaining lines.
+5. Shoptet handles prices, shipping, payment and order confirmation. **Shoptet's price is binding** —
+   keep `eur` in `config.js` in sync with the Shoptet price list.
 
-**Example chain for 2 items:**
-```
-Item 2 add → (redirectTo) Item 1 add → (redirectTo) /cart/
-```
-
-If a product has no GUID set, that item is skipped in the chain.
+Outside the Shoptet storefront (local preview) there is no `shoptet` object: checkout shows a message
+and opens `storeUrl` in a new tab, keeping the Puqito cart.
 
 ## Testing Locally
 
-To test without a real Shoptet domain:
+Locally, mock the Shoptet API in the browser console before clicking Checkout:
 
-1. Set a fake URL in `config.js`: `storeUrl: 'https://test.myshoptet.com'`
-2. Open browser console when clicking "Checkout" to see the redirect chain
-3. Once you have a real Shoptet account, replace the URL and add real product GUIDs
+```javascript
+window.shoptet = { cartShared: { addToCart(p) { console.log('addToCart', p);
+  setTimeout(() => document.dispatchEvent(new CustomEvent('ShoptetCartAddCartItem')), 50); } } };
+```
+
+On the real store, test once with a real product: the item must appear in Shoptet's cart with the
+right variant and amount.
 
 ## Troubleshooting
 
 ### Images not loading
-- Check FTP upload path: `/user/documents/puqito/assets/bags/*.png`
+- Check FTP upload path: `/user/documents/puqito/assets/bags/*.webp` (plus the `.png` masters, used for og:image)
 - Verify image URLs in HTML blocks match the upload path
 - Shoptet must host images for yarn recoloring (getImageData CORS requirement)
 
@@ -131,15 +151,18 @@ To test without a real Shoptet domain:
 - Check browser console for CORS errors
 - Load site over HTTPS (Shoptet default)
 
-### Checkout not redirecting
-- Verify `PUQITO.shoptet.storeUrl` is set to your Shoptet domain
-- Check that product GUIDs match actual Shoptet products
-- Open browser console to see the generated redirect URLs
+### Checkout not working
+- "Not available to order online yet" → that bag/size/colour has no entry in `shoptetCodes`
+- Error after clicking → a code doesn't match a Shoptet product/variant (check the console and
+  Shoptet's own error message)
+- Nothing happens on the live store → the `shoptet` front-end object isn't on the page (check the
+  console for `window.shoptet.cartShared`)
 
 ## Full Setup Checklist
 
 - [ ] Set `storeUrl` in `config.js`
-- [ ] Set `shoptetGuid` for each product in `config.js`
+- [ ] Set `shoptetCodes` for each product (and each colour you sell) in `config.js`
+- [ ] Set `PUQITO.shoptet.cartPath` for your store language
 - [ ] Upload CSS/JS/assets via FTP to `/user/documents/puqito/`
 - [ ] Add stylesheet link to Shoptet header
 - [ ] Embed HTML block on homepage (update image paths)

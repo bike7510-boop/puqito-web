@@ -17,16 +17,23 @@ haven't already internalized the data flow this session.
 
 ```javascript
 {
+  id: 'navy-bucket',                   // stable lowercase slug. Saved carts reference
+                                        // bags by id — NEVER rename it once live; to
+                                        // retire a bag, delete the entry (carts drop it)
   name: 'Navy Bucket',                 // display name — also feeds shop.js's
                                         // auto-derived Type/Color filters, so
                                         // keep the type and a colour word in it
   eur: 78,                             // BASE (M-size) price; S = ×0.82, L = ×1.18
                                         // (PUQITO.settings.sizes) — don't pre-multiply
-  image: 'assets/bags/navy.png',       // transparent PNG cutout; must be on the
+  image: 'assets/bags/navy.webp',      // transparent cut-out as WebP: keep navy.png as the
+                                        // master and run scripts/make-webp.py; must be on the
                                         // served domain for yarn recoloring (CORS)
-  shoptetGuid: 'abc123-...',           // from Shoptet admin → Products; leave
-                                        // '' only if deliberately unlisted — see
-                                        // Known Limitations in ARCHITECTURE.md
+  shoptetCodes: { S:'PQ-NAVY-S', M:'PQ-NAVY-M', L:'PQ-NAVY-L',  // Shoptet admin →
+                  'M/blush':'PQ-NAVY-M-BLUSH' },                 // Products → Code.
+                                        // Size keys = original colour only; each
+                                        // yarn colour sold needs 'size/colourId'.
+                                        // {} = not orderable online (checkout is
+                                        // blocked for it, with a message)
   desc: 'Deep, grounded, effortlessly put-together.',  // short emotional line,
                                         // warm/wry voice (see Copy voice below)
   dims: { S: '22 × 20 × 10 cm', M: '26 × 24 × 12 cm', L: '30 × 28 × 14 cm' },
@@ -67,8 +74,9 @@ guessing.
    full shape (see `data-architect` agent for the full consumer list).
 2. If this introduces a new stitch or strap name, add it to `PUQITO.stitches[]`
    / `PUQITO.straps[]` first, then point `stitching`/`strap` at the exact name.
-3. Confirm `shoptetGuid` — without it, this bag is skipped in the Shoptet
-   add-to-cart redirect chain (silent, not an error) per `docs/SHOPTET.md`.
+3. Confirm `shoptetCodes` — a size/colour without a code blocks checkout for
+   that cart line (the drawer names it). Check with `PUQITO.shoptetCode(bag,
+   'M', 'orig')` in the console. Rules in `docs/SHOPTET.md`.
 4. Start a local server (`puqito-local-preview` skill) and visually check:
    hero cycle, yarn recolor, all three sizes, Craft page stitch/strap tags,
    shop grid filter (Type/Color auto-derived from `name`).

@@ -41,7 +41,7 @@ Then open `http://localhost:8080`.
 - **Language switch**: confirm topbar/navbar/hero/shop labels all update, and
   that the choice survives a reload (`localStorage` key `puqito_lang`).
 - **Console**: check for errors on load and on each interaction above — a
-  missing/typo'd `shoptetGuid`, stitch/strap name mismatch, or bad image path
+  missing/typo'd `shoptetCodes`, stitch/strap name mismatch, or bad image path
   fails silently in the UI but is usually visible in the console.
 
 ## When this isn't enough

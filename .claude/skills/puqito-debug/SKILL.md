@@ -41,9 +41,11 @@ Open DevTools console before reproducing. Common silent-but-logged failures:
 A huge fraction of "bug" reports are missing/wrong data on one bag, not a
 code defect:
 
-- Missing/empty `shoptetGuid` → that bag is silently skipped in the checkout
-  redirect chain (cart.js). Looks like "checkout doesn't work" for one
-  specific bag only.
+- Missing entry in `shoptetCodes` → checkout is blocked with "Not available
+  to order online yet: <bag>". A recoloured bag needs a `'size/colourId'`
+  key; plain size keys only cover the original colour (`PUQITO.shoptetCode`).
+- Checkout error on the live store → a code doesn't match a Shoptet
+  product/variant, or `window.shoptet.cartShared` is missing on that page.
 - `stitching`/`strap` id that doesn't match an entry in `PUQITO.stitches` /
   `PUQITO.straps` → craft.js cross-reference comes up empty for that bag,
   not an error.
