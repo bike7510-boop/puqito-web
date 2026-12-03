@@ -11,7 +11,11 @@
 #                       (palette would merge untextured ones into one material)
 #   --join-named false  keep named meshes (e.g. a separate strap) separate
 #   --texture-compress webp   smaller download; model-viewer decodes WebP natively
-# Geometry uses Meshopt (the default); model-viewer loads its decoder on demand.
+#   --compress quantize       NOT the default meshopt: model-viewer 4.1.0 (pinned in the
+#                             mockup) fails to load Meshopt files ("setMeshoptDecoder must be
+#                             called"). Quantization is read natively — no decoder, no extra
+#                             runtime download. (Draco is smaller but fetches a decoder from
+#                             gstatic.com at runtime, which outweighs the saving for one model.)
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
@@ -21,7 +25,7 @@ IN="$1"; OUT="$2"; TEX="${3:-2048}"
 GLTF_TRANSFORM="@gltf-transform/cli@4.5.1"   # pinned; bump deliberately
 
 npx -y "$GLTF_TRANSFORM" optimize "$IN" "$OUT" \
-  --compress meshopt \
+  --compress quantize \
   --texture-compress webp \
   --texture-size "$TEX" \
   --palette false \
