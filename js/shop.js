@@ -72,7 +72,7 @@
 
     colorWrap.innerHTML = '';
     colorWrap.appendChild(makeBtn(T.filterAll, activeColor === null, () => { activeColor = null; render(); }, 'color:*'));
-    allColors.forEach(c => colorWrap.appendChild(makeBtn(c, activeColor === c, () => { activeColor = c; render(); }, 'color:' + c)));
+    allColors.forEach(c => colorWrap.appendChild(makeBtn(T['col' + c] || c, activeColor === c, () => { activeColor = c; render(); }, 'color:' + c)));
 
     sortWrap.innerHTML = '';
     [['default',T.sortDefault],['asc',T.sortPriceAsc],['desc',T.sortPriceDesc]].forEach(([key, lbl]) => {

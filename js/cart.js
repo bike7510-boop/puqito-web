@@ -92,7 +92,7 @@
     resolve(item) {
       const bag = bagById(item.bagId); if (!bag) return null;
       const color = colorById(item.colorId);
-      return { ...item, bag, color, name: bag.name, image: bag.image, colorName: color.name, unitEur: unitEur(bag, item.size) };
+      return { ...item, bag, color, name: bag.name, image: bag.image, colorName: P.tr(color, 'name'), unitEur: unitEur(bag, item.size) };
     },
 
     getCount() { return this.items.reduce((s, i) => s + i.qty, 0); },
@@ -244,7 +244,10 @@
   });
 
   // the button's accessible name is translated
-  document.addEventListener('lang-changed', () => renderBadge());
+  document.addEventListener('lang-changed', () => {
+    renderBadge();
+    if (drawer.classList.contains('open')) renderDrawer();   // colour names are translated
+  });
 
   // re-render prices when currency switches
   document.addEventListener('currency-changed', () => {

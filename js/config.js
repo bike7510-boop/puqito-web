@@ -15,9 +15,34 @@ window.PUQITO = window.PUQITO || {};
              Rendered by scripts/render-product-photos.py from the Blender bag models.
    - tint  : the same cut-out in neutral grey yarn; the detail page recolours THIS for the
              yarn swatches (a grey source takes any colour cleanly; the coloured photo doesn't)
+   - labelMask: (optional) greyscale image, white = the woven label; recolouring keeps those pixels
    - dimBox: where the bag BODY sits in the image (fractions 0–1), for the size annotations —
              from dims.json written by render-product-photos.py
    - shoptetCodes : Shoptet product/variant codes used by checkout (cart.js), see PUQITO.shoptetCode */
+/* Localised product content: every object may carry t: { sk:{…}, cz:{…} } overriding its
+   English fields. PUQITO.tr(obj, 'desc') picks the current language, English as fallback.
+   Bags take their stitch/strap texts from PUQITO.stitches / PUQITO.straps (matched by the
+   English name), so each technique is written — and translated — once. Product names stay
+   English on purpose (brand names). */
+PUQITO.lang = () => { const l = document.documentElement.lang; return l === 'cs' ? 'cz' : (l || 'en'); };
+PUQITO.tr = (obj, key) => {
+  if (!obj) return '';
+  const o = obj.t && obj.t[PUQITO.lang()];
+  return (o && o[key]) || obj[key] || '';
+};
+PUQITO.bagText = (bag, key) => {
+  const find = (list, name) => (list || []).find(x => x.name === name);
+  if (key === 'stitching' || key === 'stitchingDesc') {
+    const st = find(PUQITO.stitches, bag.stitching);
+    return st ? PUQITO.tr(st, key === 'stitching' ? 'name' : 'desc') : (bag[key] || '');
+  }
+  if (key === 'strap' || key === 'strapDesc') {
+    const sp = find(PUQITO.straps, bag.strap);
+    return sp ? PUQITO.tr(sp, key === 'strap' ? 'name' : 'desc') : (bag[key] || '');
+  }
+  return PUQITO.tr(bag, key);
+};
+
 PUQITO.bags = [
   {
     id:   'mocha-crossbody',
@@ -25,6 +50,7 @@ PUQITO.bags = [
     eur:  68,
     image:'assets/bags/mocha.webp?v=2',
     tint: 'assets/bags/mocha-grey.webp?v=2',
+    labelMask: 'assets/bags/mocha-label.png?v=1',   // where the woven label shows: the tint leaves it cream
     dimBox:{ left:0.0137, right:0.9863, top:0.6553, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'Your everyday companion. Goes from morning coffee to evening plans without overthinking it. The warm mocha tone works with everything — and gets better with every wear.',
@@ -34,6 +60,7 @@ PUQITO.bags = [
     stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
     strap: 'Adjustable crossbody',
     strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
+    t: {"sk": {"desc": "Tvoja každodenná spoločníčka. Od rannej kávy po večerné plány bez rozmýšľania. Teplý mocha odtieň sa hodí ku všetkému — a s každým nosením je krajšia.", "material": "100 % prírodná bavlnená priadza · nastaviteľný popruh"}, "cz": {"desc": "Tvoje každodenní parťačka. Od ranní kávy po večerní plány bez přemýšlení. Teplý mocha odstín se hodí ke všemu — a s každým nošením je hezčí.", "material": "100 % přírodní bavlněná příze · nastavitelný popruh"}},
   },
   {
     id:   'red-crossbody',
@@ -41,6 +68,7 @@ PUQITO.bags = [
     eur:  68,
     image:'assets/bags/red.webp?v=2',
     tint: 'assets/bags/red-grey.webp?v=2',
+    labelMask: 'assets/bags/red-label.png?v=1',   // where the woven label shows: the tint leaves it cream
     dimBox:{ left:0.0141, right:0.9859, top:0.6325, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'For days you want to be noticed — without trying too hard. The same crossbody silhouette, in a shade that makes the rest of the outfit irrelevant.',
@@ -50,6 +78,7 @@ PUQITO.bags = [
     stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
     strap: 'Adjustable crossbody',
     strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
+    t: {"sk": {"desc": "Na dni, keď chceš byť videná — bez veľkej námahy. Rovnaká crossbody silueta v odtieni, vedľa ktorého je zvyšok outfitu vedľajší.", "material": "100 % prírodná bavlnená priadza · nastaviteľný popruh"}, "cz": {"desc": "Na dny, kdy chceš být vidět — bez velké snahy. Stejná crossbody silueta v odstínu, vedle kterého je zbytek outfitu vedlejší.", "material": "100 % přírodní bavlněná příze · nastavitelný popruh"}},
   },
   {
     id:   'navy-bucket',
@@ -66,6 +95,7 @@ PUQITO.bags = [
     stitchingDesc: 'Working only into the back loop creates a ribbed, elastic texture with a clean horizontal line on the surface. Lightweight and flexible — perfect for bags that need to move with you.',
     strap: 'Drawstring',
     strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
+    t: {"sk": {"desc": "Hlboká, pokojná a bez námahy upravená. Zmestí sa do nej viac, než čakáš, a celý deň drží tvar. Kabelka pre tých, čo vedia, čo chcú.", "material": "100 % prírodná bavlnená priadza · sťahovacia šnúrka"}, "cz": {"desc": "Hluboká, klidná a bez námahy upravená. Vejde se do ní víc, než čekáš, a celý den drží tvar. Kabelka pro ty, kdo vědí, co chtějí.", "material": "100 % přírodní bavlněná příze · stahovací šňůrka"}},
   },
   {
     id:   'denim-bucket',
@@ -82,6 +112,7 @@ PUQITO.bags = [
     stitchingDesc: 'Our signature stitch. Clean, even rows with a polished, refined surface. The classy stitch is the most versatile — it lets the yarn colour shine without distraction.',
     strap: 'Drawstring',
     strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
+    t: {"sk": {"desc": "Jemné denimové tóny, pevná silueta vaku. Dosť uvoľnená na víkendy, dosť elegantná na všetko ostatné. Kabelka, po ktorej siahneš bez rozmýšľania.", "material": "100 % prírodná bavlnená priadza · sťahovacia šnúrka"}, "cz": {"desc": "Jemné denimové tóny, pevná silueta vaku. Dost uvolněná na víkendy, dost elegantní na všechno ostatní. Kabelka, po které sáhneš bez přemýšlení.", "material": "100 % přírodní bavlněná příze · stahovací šňůrka"}},
   },
   // Add more bags here. shoptetCodes: Shoptet admin → Products → product/variant "Code" column.
 ];
@@ -91,14 +122,14 @@ PUQITO.bags = [
    reference colours by id — never rename an id once live.
    The rest recolour the SAME bag by re-tinting its luminance (keeps stitch shading). */
 PUQITO.colors = [
-  { id:'orig',  name:'Original',      css:'linear-gradient(135deg,#5C3317 50%,#7B2035 50%)' },
-  { id:'chocolate', hex:'#5C3317', name:'Hot Chocolate' },
-  { id:'burgundy', hex:'#7B2035', name:'Burgundy'      },
-  { id:'blush', hex:'#D4A8A8', name:'Blush Pink'    },
-  { id:'cream', hex:'#CDB78F', name:'Cream'         },
-  { id:'baby-blue', hex:'#7AA8C8', name:'Baby Blue'     },
-  { id:'dark-green', hex:'#2A5C3A', name:'Dark Green'    },
-  { id:'butter', hex:'#D4B84A', name:'Butter Yellow' },
+  { id:'orig',  name:'Original',      css:'linear-gradient(135deg,#5C3317 50%,#7B2035 50%)', t:{"sk": {"name": "Originál"}, "cz": {"name": "Originál"}} },
+  { id:'chocolate', hex:'#5C3317', name:'Hot Chocolate', t:{"sk": {"name": "Horúca čokoláda"}, "cz": {"name": "Horká čokoláda"}} },
+  { id:'burgundy', hex:'#7B2035', name:'Burgundy'     , t:{"sk": {"name": "Bordová"}, "cz": {"name": "Vínová"}} },
+  { id:'blush', hex:'#D4A8A8', name:'Blush Pink'   , t:{"sk": {"name": "Púdrovo ružová"}, "cz": {"name": "Pudrově růžová"}} },
+  { id:'cream', hex:'#CDB78F', name:'Cream'        , t:{"sk": {"name": "Krémová"}, "cz": {"name": "Krémová"}} },
+  { id:'baby-blue', hex:'#7AA8C8', name:'Baby Blue'    , t:{"sk": {"name": "Bledomodrá"}, "cz": {"name": "Světle modrá"}} },
+  { id:'dark-green', hex:'#2A5C3A', name:'Dark Green'   , t:{"sk": {"name": "Tmavozelená"}, "cz": {"name": "Tmavě zelená"}} },
+  { id:'butter', hex:'#D4B84A', name:'Butter Yellow', t:{"sk": {"name": "Maslovo žltá"}, "cz": {"name": "Máslově žlutá"}} },
 ];
 
 /* Stitch patterns used across bags */
@@ -107,24 +138,28 @@ PUQITO.stitches = [
     id: 'twisted',
     name: 'Twisted',
     desc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
+    t: {"sk": {"name": "Krútený", "desc": "Krútené stehy vytvárajú hustú textúru pripomínajúcu lano a pevný vzhľad. Každý steh sa háčkuje cez zadnú slučku a pretočí sa, takže látka je mimoriadne odolná a má výrazný plastický vzor."}, "cz": {"name": "Kroucený", "desc": "Kroucené sloupky vytvářejí hustou texturu připomínající lano a pevný vzhled. Každé očko se háčkuje za zadní smyčku a přetočí, takže látka je mimořádně odolná a má výrazný plastický vzor."}},
     bags: ['Mocha Crossbody', 'Red Crossbody'],
   },
   {
     id: 'back-loop',
     name: 'Back loop',
     desc: 'Working only into the back loop creates a ribbed, elastic texture with a clean horizontal line on the surface. Lightweight and flexible — perfect for bags that need to move with you.',
+    t: {"sk": {"name": "Zadná slučka", "desc": "Háčkovanie len do zadnej slučky vytvára rebrovanú, pružnú textúru s čistou vodorovnou linkou na povrchu. Ľahká a ohybná — ideálna pre kabelky, ktoré sa majú hýbať s tebou."}, "cz": {"name": "Zadní smyčka", "desc": "Háčkování jen do zadní smyčky vytváří žebrovanou, pružnou texturu s čistou vodorovnou linkou na povrchu. Lehká a ohebná — ideální pro kabelky, které se mají hýbat s tebou."}},
     bags: ['Navy Bucket'],
   },
   {
     id: 'back-loop-h',
     name: 'Back loop H',
     desc: 'A half-stitch variation of the back loop technique. Creates a tighter, smoother surface with subtle horizontal ridges. More structured than the standard back loop — great for holding its shape.',
+    t: {"sk": {"name": "Zadná slučka H", "desc": "Variant techniky zadnej slučky s polovičným stĺpikom. Povrch je hustejší a hladší, s jemnými vodorovnými rebrami. Pevnejší než klasická zadná slučka — dobre drží tvar."}, "cz": {"name": "Zadní smyčka H", "desc": "Varianta techniky zadní smyčky s polodlouhým sloupkem. Povrch je hustší a hladší, s jemnými vodorovnými žebry. Pevnější než klasická zadní smyčka — dobře drží tvar."}},
     bags: [],
   },
   {
     id: 'classy',
     name: 'Classy',
     desc: 'Our signature stitch. Clean, even rows with a polished, refined surface. The classy stitch is the most versatile — it lets the yarn colour shine without distraction.',
+    t: {"sk": {"name": "Elegantný", "desc": "Náš typický steh. Čisté, rovnomerné rady s uhladeným, jemným povrchom. Najuniverzálnejší steh — nechá vyniknúť farbu priadze bez rušivých prvkov."}, "cz": {"name": "Elegantní", "desc": "Náš typický steh. Čisté, pravidelné řady s uhlazeným, jemným povrchem. Nejuniverzálnější steh — nechá vyniknout barvu příze bez rušivých prvků."}},
     bags: ['Denim Bucket'],
   },
 ];
@@ -135,48 +170,56 @@ PUQITO.straps = [
     id: 'adjustable-crossbody',
     name: 'Adjustable crossbody',
     desc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
+    t: {"sk": {"name": "Nastaviteľný crossbody", "desc": "Plne nastaviteľný popruh nosený cez telo. Rovnomerne rozloží váhu — celý deň máš voľné ruky."}, "cz": {"name": "Nastavitelný crossbody", "desc": "Plně nastavitelný popruh nošený přes tělo. Rovnoměrně rozloží váhu — celý den máš volné ruce."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'drawstring',
     name: 'Drawstring',
     desc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
+    t: {"sk": {"name": "Sťahovacia šnúrka", "desc": "Bavlnená šnúra, ktorá bezpečne stiahne otvor kabelky. Potiahni a zatvoríš, povoľ a otvoríš — jednoduché a spoľahlivé."}, "cz": {"name": "Stahovací šňůrka", "desc": "Bavlněná šňůra, která bezpečně stáhne otvor kabelky. Zatáhni a zavřeš, povol a otevřeš — jednoduché a spolehlivé."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'simple',
     name: 'Simple',
     desc: 'Clean, single-braid strap. The most lightweight option — minimal but sturdy. Works with any bag silhouette.',
+    t: {"sk": {"name": "Jednoduchý", "desc": "Čistý popruh z jedného vrkoča. Najľahšia možnosť — minimalistický, no pevný. Hodí sa ku každej siluete kabelky."}, "cz": {"name": "Jednoduchý", "desc": "Čistý popruh z jednoho copu. Nejlehčí možnost — minimalistický, ale pevný. Hodí se ke každé siluetě kabelky."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'snap-shoulder',
     name: 'Snap shoulder',
     desc: 'A wide, flat strap with a snap closure detail at the shoulder. Stays in place all day and distributes weight evenly.',
+    t: {"sk": {"name": "Ramenný s patentom", "desc": "Široký plochý popruh s patentom na ramene. Celý deň drží na mieste a rovnomerne rozkladá váhu."}, "cz": {"name": "Ramenní s patentkou", "desc": "Široký plochý popruh s patentkou na rameni. Celý den drží na místě a rovnoměrně rozkládá váhu."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'bold-shoulder',
     name: 'Bold shoulder',
     desc: 'Thick, chunky strap with a bold visual presence. The widest option — makes a statement and pads the shoulder for comfort.',
+    t: {"sk": {"name": "Výrazný ramenný", "desc": "Hrubý, masívny popruh s výraznou prítomnosťou. Najširšia možnosť — upúta pozornosť a zároveň zmäkčí tlak na rameno."}, "cz": {"name": "Výrazný ramenní", "desc": "Silný, masivní popruh s výraznou přítomností. Nejširší možnost — upoutá pozornost a zároveň změkčí tlak na rameno."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'tusk-shoulder',
     name: 'Tusk shoulder',
     desc: 'Sculptural strap with a layered, organic texture. Each tusk element is individually crocheted and assembled — no two are exactly alike.',
+    t: {"sk": {"name": "Ramenný Tusk", "desc": "Sochársky popruh s vrstvenou, organickou textúrou. Každý prvok sa ručne háčkuje a skladá — žiadne dva nie sú úplne rovnaké."}, "cz": {"name": "Ramenní Tusk", "desc": "Sochařský popruh s vrstvenou, organickou texturou. Každý prvek se ručně háčkuje a skládá — žádné dva nejsou úplně stejné."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'fuse-shoulder',
     name: 'Fuse shoulder',
     desc: 'Two strands of yarn fused together in an interlocking braid. Creates a wide, flat strap with a woven appearance and excellent strength.',
+    t: {"sk": {"name": "Ramenný Fuse", "desc": "Dve vlákna priadze spojené do prepleteného vrkoča. Vznikne široký plochý popruh s tkaným vzhľadom a výbornou pevnosťou."}, "cz": {"name": "Ramenní Fuse", "desc": "Dvě vlákna příze spojená do propleteného copu. Vznikne široký plochý popruh s tkaným vzhledem a výbornou pevností."}},
     variants: ['shoulder', 'crossbody'],
   },
   {
     id: 'chunk-shoulder',
     name: 'Chunk shoulder',
     desc: 'Oversized, chunky loops knotted together. The boldest strap we make — a piece on its own that transforms even a simple bag.',
+    t: {"sk": {"name": "Ramenný Chunk", "desc": "Veľké hrubé slučky uviazané k sebe. Náš najvýraznejší popruh — samostatný kúsok, ktorý premení aj jednoduchú kabelku."}, "cz": {"name": "Ramenní Chunk", "desc": "Velké silné smyčky svázané k sobě. Náš nejvýraznější popruh — samostatný kousek, který promění i jednoduchou kabelku."}},
     variants: ['shoulder', 'crossbody'],
   },
 ];
@@ -187,10 +230,10 @@ PUQITO.yarn = {
   weight: 'Chunky (5mm–7mm hook)',
   origin: 'EU-sourced',
   quality: [
-    { label: 'Natural cotton', desc: 'No synthetic fibres. Breathable, hypoallergenic, and gets softer with every use.' },
-    { label: 'Colourfast dye', desc: 'Yarn is dyed with colourfast pigments — vibrant colours that hold through regular use.' },
-    { label: 'Hand-washable', desc: 'Gentle hand wash in cold water. Air dry flat to keep the shape.' },
-    { label: 'EU quality', desc: 'Sourced from European suppliers meeting OEKO-TEX® standards.' },
+    { label: 'Natural cotton', desc: 'No synthetic fibres. Breathable, hypoallergenic, and gets softer with every use.', t: {"sk": {"label": "Prírodná bavlna", "desc": "Žiadne syntetické vlákna. Priedušná, hypoalergénna a s každým použitím jemnejšia."}, "cz": {"label": "Přírodní bavlna", "desc": "Žádná syntetická vlákna. Prodyšná, hypoalergenní a s každým použitím jemnější."}} },
+    { label: 'Colourfast dye', desc: 'Yarn is dyed with colourfast pigments — vibrant colours that hold through regular use.', t: {"sk": {"label": "Stálofarebné farbenie", "desc": "Priadza je farbená stálofarebnými pigmentmi — živé farby vydržia aj pri bežnom nosení."}, "cz": {"label": "Stálobarevné barvení", "desc": "Příze je barvená stálobarevnými pigmenty — živé barvy vydrží i při běžném nošení."}} },
+    { label: 'Hand-washable', desc: 'Gentle hand wash in cold water. Air dry flat to keep the shape.', t: {"sk": {"label": "Ručné pranie", "desc": "Jemne ručne v studenej vode. Suš naležato, aby si kabelka udržala tvar."}, "cz": {"label": "Ruční praní", "desc": "Jemně ručně ve studené vodě. Suš naležato, aby si kabelka udržela tvar."}} },
+    { label: 'EU quality', desc: 'Sourced from European suppliers meeting OEKO-TEX® standards.', t: {"sk": {"label": "Kvalita z EÚ", "desc": "Od európskych dodávateľov, ktorí spĺňajú štandardy OEKO-TEX®."}, "cz": {"label": "Kvalita z EU", "desc": "Od evropských dodavatelů, kteří splňují standardy OEKO-TEX®."}} },
   ],
 };
 

@@ -7,6 +7,7 @@ Per bag, front view, transparent background (the site's product-image contract, 
   <bag>.png        the bag in its own yarn colour, Puqito label
   <bag>-grey.png   the same in neutral grey yarn — the luminance source the detail page
                    tints with the chosen yarn colour (hero.js tintedUrl)
+  <bag>-label.png  alpha = where the woven label is visible; the tint leaves those pixels alone
   dims.json        where the bag BODY sits in each image (fractions), for the size annotations
 Everything but the bag is hidden; the scene's sun/window light is swapped for a soft
 three-light studio setup. The bag keeps its hang (strap/handle pulled up into a peak) but
@@ -174,6 +175,21 @@ for bid in BAGS:
         bpy.ops.render.render(write_still=True)
         yarn_in.default_value, gap_in.default_value = colour, gapc
         print(f'PRODUCT {bid}{variant}', flush=True)
+
+    # label mask: only the woven tag shows (alpha), every other part of the bag is a holdout so
+    # whatever covers the tag cuts it correctly. The detail page keeps these pixels untinted.
+    path = os.path.join(OUT, f'{bid}-label.png')
+    if not os.path.exists(path):
+        samples = sc.cycles.samples
+        sc.cycles.samples = 16
+        for o in objs:
+            o.is_holdout = not o.name.endswith('_Label')
+        sc.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        for o in objs:
+            o.is_holdout = False
+        sc.cycles.samples = samples
+        print(f'PRODUCT {bid}-label', flush=True)
 
     for o in objs:
         o.hide_render = True

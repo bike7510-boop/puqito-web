@@ -38,9 +38,10 @@
       if(HTML_I18N_KEYS[el.dataset.i18n]) el.innerHTML=v; else el.textContent=v; });
     // accessible names (icon buttons, radiogroups) translate too
     document.querySelectorAll('[data-i18n-aria]').forEach(el=>{ const v=t[el.dataset.i18nAria]; if(v) el.setAttribute('aria-label',v); });
+    document.querySelectorAll('[data-i18n-alt]').forEach(el=>{ const v=t[el.dataset.i18nAlt]; if(v) el.alt=v; });
     document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
     document.dispatchEvent(new CustomEvent('lang-changed',{detail:{lang:l}}));
-    syncMeta();
+    syncMeta(); labelSwatches();
   }
   function applyCur(c){
     cur=c; C.currentCurrency=c; $('curLbl').textContent=c==='EUR'?'EUR €':'CZK Kč';
@@ -69,31 +70,44 @@
   /* ---------- yarn colour preview on the detail photo ----------
      Same idea the old WebGL hero used: a luminance copy of the photo (brightened so dark
      yarn can take a light colour) multiplied by the swatch colour, edges kept from the
-     PNG's alpha. The luminance comes from bag.tint (a neutral grey render) when there is one. Done once per bag+colour on a canvas and swapped in as the <img> src,
+     PNG's alpha. The luminance comes from bag.tint (a neutral grey render) when there is one;
+     bag.labelMask keeps the woven label untinted. Done once per bag+colour on a canvas and swapped in as the <img> src,
      so the dimension annotations keep measuring a plain <img>. */
-  const lumaCache=new Map(), tintCache=new Map();
-  function loadLuma(bag){
-    const src=bag.tint||bag.image;
-    if(lumaCache.has(src)) return lumaCache.get(src);
+  const pxCache=new Map(), tintCache=new Map();
+  /* raw RGBA pixels of an image (cached); throws on file:// (tainted canvas) */
+  function loadPixels(src){
+    if(pxCache.has(src)) return pxCache.get(src);
     const p=new Promise((res,rej)=>{ const img=new Image();
       img.onload=()=>{ try{
         const w=img.naturalWidth, h=img.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h;
-        const x=c.getContext('2d'); x.drawImage(img,0,0); const d=x.getImageData(0,0,w,h);   // throws on file:// (tainted)
-        const px=d.data;
-        for(let i=0;i<px.length;i+=4){ const L=(0.299*px[i]+0.587*px[i+1]+0.114*px[i+2])/255; const g=Math.min(255,(0.55+L*0.6)*255); px[i]=px[i+1]=px[i+2]=g; }
-        res({w,h,data:px});
+        const x=c.getContext('2d'); x.drawImage(img,0,0);
+        res({w,h,data:x.getImageData(0,0,w,h).data});
       }catch(e){ rej(e); } };
       img.onerror=rej; img.src=src; });
-    lumaCache.set(src,p); p.catch(()=>lumaCache.delete(src)); return p;
+    pxCache.set(src,p); p.catch(()=>pxCache.delete(src)); return p;
+  }
+  /* luminance copy of the tint source, brightened so dark yarn can take a light colour */
+  function lumaOf({w,h,data}){
+    const px=new Uint8ClampedArray(data.length);
+    for(let i=0;i<data.length;i+=4){ const L=(0.299*data[i]+0.587*data[i+1]+0.114*data[i+2])/255; const g=Math.min(255,(0.55+L*0.6)*255);
+      px[i]=px[i+1]=px[i+2]=g; px[i+3]=data[i+3]; }
+    return {w,h,data:px};
   }
   function tintedUrl(bag,color){
     const key=bag.image+'|'+color.id;
     if(tintCache.has(key)) return tintCache.get(key);
-    const p=loadLuma(bag).then(({w,h,data})=>new Promise((res,rej)=>{
+    // the woven label keeps its own colours: blend back the untinted photo where the mask says so
+    const label=bag.labelMask ? Promise.all([loadPixels(bag.labelMask), loadPixels(bag.image)]) : Promise.resolve(null);
+    const p=Promise.all([loadPixels(bag.tint||bag.image).then(lumaOf), label]).then(([{w,h,data},lab])=>new Promise((res,rej)=>{
       const r=parseInt(color.hex.slice(1,3),16)/255, g=parseInt(color.hex.slice(3,5),16)/255, b=parseInt(color.hex.slice(5,7),16)/255;
       const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
       const out=x.createImageData(w,h), o=out.data;
-      for(let i=0;i<data.length;i+=4){ o[i]=data[i]*r; o[i+1]=data[i+1]*g; o[i+2]=data[i+2]*b; o[i+3]=data[i+3]; }
+      const mask=lab&&lab[0].w===w&&lab[0].h===h ? lab[0].data : null, orig=mask ? lab[1].data : null;
+      for(let i=0;i<data.length;i+=4){
+        let R=data[i]*r, G=data[i+1]*g, B=data[i+2]*b;
+        if(mask){ const m=mask[i]/255; if(m>0){ R+=(orig[i]-R)*m; G+=(orig[i+1]-G)*m; B+=(orig[i+2]-B)*m; } }
+        o[i]=R; o[i+1]=G; o[i+2]=B; o[i+3]=data[i+3];
+      }
       x.putImageData(out,0,0);
       c.toBlob(bl=>bl?res(URL.createObjectURL(bl)):rej(new Error('toBlob failed')),'image/png');
     }));
@@ -113,22 +127,22 @@
   function syncMeta(){ const b=BAGS[curBag];
     $('d-name').textContent=b.name; $('d-price').textContent=fmtPrice(sizedPrice(b.eur));
     // per-bag description (fallback to i18n generic)
-    const descEl=$('d-desc'); if(descEl) descEl.textContent=b.desc||T[lang]&&T[lang].desc||'';
+    const descEl=$('d-desc'); if(descEl) descEl.textContent=C.bagText(b,'desc')||T[lang]&&T[lang].desc||'';
     // per-bag material
-    const matEl=$('d-matval'); if(matEl&&b.material) matEl.textContent=b.material;
+    const matEl=$('d-matval'); if(matEl&&b.material) matEl.textContent=C.bagText(b,'material');
     // per-bag stitch & strap circles
-    const stitchEl=$('d-stitch-val'); if(stitchEl) stitchEl.textContent=b.stitching||'';
-    const strapEl=$('d-strap-val');   if(strapEl)  strapEl.textContent=b.strap||'';
+    const stitchEl=$('d-stitch-val'); if(stitchEl) stitchEl.textContent=C.bagText(b,'stitching');
+    const strapEl=$('d-strap-val');   if(strapEl)  strapEl.textContent=C.bagText(b,'strap');
     // wire up circle tooltips (re-attach on each bag change)
     const tip=$('d-attr-tip'), tipTitle=$('d-attr-tip-title'), tipBody=$('d-attr-tip-body');
     function showTip(title,desc){ tipTitle.textContent=title; tipBody.textContent=desc; tip.hidden=false; }
     function hideTip(){ tip.hidden=true; }
-    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(b.stitching||T[lang].stitchLbl,b.stitchingDesc||''); }
-    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(b.strap||T[lang].strapLbl,b.strapDesc||''); }
+    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(C.bagText(b,'stitching')||T[lang].stitchLbl,C.bagText(b,'stitchingDesc')); }
+    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(C.bagText(b,'strap')||T[lang].strapLbl,C.bagText(b,'strapDesc')); }
     const cl=$('d-attr-tip-close'); if(cl){ cl.onclick=hideTip; }
     hideTip();
     // selected yarn colour, named next to the label
-    const yn=$('d-yarnname'); if(yn) yn.textContent=COLORS[colorSel].name||'';
+    const yn=$('d-yarnname'); if(yn) yn.textContent=C.tr(COLORS[colorSel],'name');
     // per-bag dimensions for selected size
     const dimEl=$('d-dims'); if(dimEl&&b.dims){
       const szKey=['S','M','L'][sizeIdx]||'M';
@@ -179,12 +193,14 @@
     showDetailImage(); syncMeta();
   }
   function buildSwatches(){ const wrap=$('d-swatches'); if(!wrap) return; wrap.innerHTML='';
-    COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='dsw'; s.style.background=c.css||c.hex; s.title=c.name;
-      s.setAttribute('role','radio'); s.setAttribute('tabindex', i===colorSel?'0':'-1'); s.setAttribute('aria-label',c.name);
+    COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='dsw'; s.style.background=c.css||c.hex; s.title=C.tr(c,'name');
+      s.setAttribute('role','radio'); s.setAttribute('tabindex', i===colorSel?'0':'-1'); s.setAttribute('aria-label',C.tr(c,'name'));
       s.setAttribute('aria-checked', i===colorSel);
       s.addEventListener('click',()=>{ setColor(i); wrap.querySelectorAll('.dsw').forEach((e,j)=>e.setAttribute('tabindex',j===i?'0':'-1')); });
       wrap.appendChild(s); });
     wireRadioGroup('d-swatches','.dsw'); }
+  /* swatch names follow the language */
+  function labelSwatches(){ document.querySelectorAll('#d-swatches .dsw').forEach((s,i)=>{ const n=C.tr(COLORS[i],'name'); s.title=n; s.setAttribute('aria-label',n); }); }
 
   /* ---------- product detail overlay ---------- */
   const detailEl=$('detail');

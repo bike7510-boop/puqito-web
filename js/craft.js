@@ -9,6 +9,7 @@
 
   function render(){
     const T = t();
+    const tr = window.PUQITO.tr;
 
     /* ── Yarn quality cards ── */
     const qGrid = document.getElementById('craft-quality-grid');
@@ -18,8 +19,8 @@
         const card = document.createElement('div');
         card.className = 'craft-quality-card';
         card.innerHTML =
-          '<div class="craft-quality-card-label">' + q.label + '</div>' +
-          '<div class="craft-quality-card-desc">'  + q.desc  + '</div>';
+          '<div class="craft-quality-card-label">' + tr(q, 'label') + '</div>' +
+          '<div class="craft-quality-card-desc">'  + tr(q, 'desc')  + '</div>';
         qGrid.appendChild(card);
       });
     }
@@ -35,8 +36,8 @@
           ? s.bags.map(b => '<span class="craft-stitch-bag-tag">' + b + '</span>').join('')
           : '<span class="craft-stitch-no-bags">' + T.craftNoBags + '</span>';
         card.innerHTML =
-          '<div class="craft-stitch-name">' + s.name + '</div>' +
-          '<div class="craft-stitch-desc">'  + s.desc  + '</div>' +
+          '<div class="craft-stitch-name">' + tr(s, 'name') + '</div>' +
+          '<div class="craft-stitch-desc">'  + tr(s, 'desc')  + '</div>' +
           '<div class="craft-stitch-bags">'  + bagsHtml + '</div>';
         sGrid.appendChild(card);
       });
@@ -53,8 +54,8 @@
           '<span class="craft-strap-variant ' + v + '">' + (v === 'crossbody' ? T.craftCrossbody : T.craftShoulder) + '</span>'
         ).join('');
         card.innerHTML =
-          '<div class="craft-strap-name">' + r.name + '</div>' +
-          '<div class="craft-strap-desc">'  + r.desc  + '</div>' +
+          '<div class="craft-strap-name">' + tr(r, 'name') + '</div>' +
+          '<div class="craft-strap-desc">'  + tr(r, 'desc')  + '</div>' +
           '<div class="craft-strap-variants">' + variantsHtml + '</div>';
         rGrid.appendChild(card);
       });

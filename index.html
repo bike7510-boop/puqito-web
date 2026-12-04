@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="stylesheet" href="css/style.css?v=18">
 <noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
 <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/hero/wardrobe-960.webp?v=3 960w, assets/hero/wardrobe-1280.webp?v=3 1280w, assets/hero/wardrobe-1920.webp?v=3 1920w, assets/hero/wardrobe-2560.webp?v=3 2560w" imagesizes="(max-width:780px) 190vh, max(100vw, 178vh)">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
@@ -145,6 +145,11 @@
     <div class="story-body">
       <span class="story-tag" data-i18n="storyTag">Est. 2023 · Handmade</span>
       <h2 data-i18n="storyH2">Made with hands,<br>worn with heart.</h2>
+      <figure class="story-fig">
+        <img src="assets/pages/story-800.webp" srcset="assets/pages/story-800.webp 800w, assets/pages/story-1200.webp 1200w"
+             sizes="(min-width:1000px) 400px, 92vw" width="1200" height="1500" loading="lazy" decoding="async"
+             data-i18n-alt="storyImgAlt" alt="A red Puqito crossbody hanging on a brass hook in window light">
+      </figure>
       <p data-i18n="storyP1">Puqito was born in a small apartment with a single crochet hook and a stubborn love for slow fashion. Every bag is crocheted by hand — no factories, no shortcuts, no two pieces exactly alike.</p>
       <p data-i18n="storyP2">We source thick cotton yarn from family-run suppliers in Portugal and Slovakia. Each stitch is deliberate. Each bag takes 8–14 hours to complete. We think that's worth knowing.</p>
       <p data-i18n="storyP3">Our name comes from a childhood nickname. We kept it because it sounds like something you'd whisper to a bag you really love — and we hope you will.</p>
@@ -467,6 +472,11 @@
       <section class="craft-section">
         <h2 class="craft-h" data-i18n="craftYarnH">Yarn &amp; Material</h2>
         <p class="craft-intro" data-i18n="craftYarnIntro">Every Puqito bag is crocheted from 100% natural cotton yarn — chunky, colourfast, and EU-sourced. No synthetic fibres.</p>
+        <figure class="craft-fig">
+          <img src="assets/pages/yarn-960.webp" srcset="assets/pages/yarn-960.webp 960w, assets/pages/yarn-1600.webp 1600w"
+               sizes="(min-width:1180px) 1020px, 92vw" width="1600" height="1200" loading="lazy" decoding="async"
+               data-i18n-alt="craftYarnAlt" alt="Close-up of chunky crocheted cotton yarn with the woven Puqito label">
+        </figure>
         <div class="craft-quality-grid" id="craft-quality-grid"></div>
       </section>
 
@@ -495,25 +505,50 @@
   </div>
 </div><!-- /#puqito -->
 
-  <script src="js/config.js?v=12"></script>
+  <script src="js/config.js?v=14"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
   (function(){
     const BASE = 'https://puqito.myshoptet.com';
     const bags = window.PUQITO.bags;
+    const SIZES = ['S', 'M', 'L'], MULT = window.PUQITO.settings.sizes;
+    const img = src => BASE + '/' + src.split('?')[0];
+    // 14-day returns, as promised on the site (Help → Shipping & Returns)
+    const returns = {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: ['SK', 'CZ'],
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 14,
+      returnMethod: 'https://schema.org/ReturnByMail'
+    };
+    // each bag = a ProductGroup whose variants are the sizes (each with its own price)
     const products = bags.map(b => ({
-      '@type': 'Product',
+      '@type': 'ProductGroup',
+      productGroupID: b.id,
       name: b.name,
-      image: BASE + '/' + b.image,
       description: b.desc || 'Handmade crochet bag from natural cotton yarn.',
+      image: img(b.image),
       brand: { '@type': 'Brand', name: 'Puqito' },
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'EUR',
-        price: b.eur,
-        availability: 'https://schema.org/InStock',
-        seller: { '@type': 'Organization', name: 'Puqito' }
-      }
+      material: 'Cotton',
+      color: b.name.split(' ')[0],
+      variesBy: ['https://schema.org/size'],
+      hasVariant: SIZES.map((sz, i) => ({
+        '@type': 'Product',
+        sku: b.id + '-' + sz,
+        name: b.name + ' — ' + sz + ((b.dims && b.dims[sz]) ? ' (' + b.dims[sz] + ')' : ''),
+        size: sz,
+        image: img(b.image),
+        offers: {
+          '@type': 'Offer',
+          url: BASE + '/',
+          priceCurrency: 'EUR',
+          price: Math.round(b.eur * MULT[i]),
+          itemCondition: 'https://schema.org/NewCondition',
+          availability: 'https://schema.org/InStock',
+          hasMerchantReturnPolicy: returns,
+          seller: { '@type': 'Organization', name: 'Puqito' }
+        }
+      }))
     }));
     const ld = {
       '@context': 'https://schema.org',
@@ -541,14 +576,14 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=12"></script>
+  <script src="js/i18n.js?v=14"></script>
   <script src="js/a11y.js?v=2"></script>
-  <script src="js/hero.js?v=27"></script>
-  <script src="js/shop.js?v=8"></script>
+  <script src="js/hero.js?v=30"></script>
+  <script src="js/shop.js?v=9"></script>
   <script src="js/pages.js?v=9"></script>
   <script src="js/wardrobe.js?v=5"></script>
-  <script src="js/cart.js?v=12"></script>
-  <script src="js/craft.js?v=2"></script>
+  <script src="js/cart.js?v=13"></script>
+  <script src="js/craft.js?v=3"></script>
   <script>
   (function(){
     const KEY = 'puqito_notice_dismissed';

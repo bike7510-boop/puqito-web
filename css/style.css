@@ -59,7 +59,7 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 
 /* ---------- navbar ---------- */
 #puqito #nav{flex:0 0 auto;height:64px;background:var(--bg);border-bottom:1px solid var(--line);
-  display:flex;align-items:center;gap:22px;padding:0 24px;position:relative;z-index:20}
+  display:flex;align-items:center;gap:22px;padding:0 24px;position:relative;z-index:54}   /* above pages (45), detail (50), mobile menu (52) so the language/currency menus aren't hidden; below the cart overlay (55) */
 #puqito #nav .logo{height:30px;flex:0 0 auto;transition:transform .3s cubic-bezier(.22,1,.36,1)}
 #puqito #nav .logo:hover{transform:rotate(-3deg) scale(1.05)}
 #puqito #nav .logo img{height:100%;display:block}
@@ -370,6 +370,16 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
   margin-top:48px;
 }
+/* editorial picture (rendered from the wardrobe scene): under the heading on narrow screens,
+   a sticky column beside the text from 1000px */
+#puqito .story-fig{margin:0 0 32px;border-radius:14px;overflow:hidden;background:var(--bg2)}
+#puqito .story-fig img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+@media(min-width:1000px){
+  #puqito .story-body{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:72px;align-items:start}
+  #puqito .story-body>*{grid-column:1}
+  #puqito .story-body>.story-tag{justify-self:start}
+  #puqito .story-fig{grid-column:2;grid-row:1 / span 7;position:sticky;top:24px;margin:8px 0 0}
+}
 #puqito .story-val{
   background:var(--paper);border-radius:12px;
   padding:24px 20px;
@@ -468,10 +478,10 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   background:var(--bg);
   display:flex;flex-direction:column;
   transform:translateX(100%);
-  transition:transform .35s cubic-bezier(.32,.72,0,1);
-  box-shadow:-8px 0 40px rgba(59,42,29,.18);
+  transition:transform .35s cubic-bezier(.32,.72,0,1),box-shadow .35s;
+  box-shadow:none;   /* closed: no shadow, it would leak in as a dark strip at the right edge */
 }
-#puqito #cart-drawer.open{transform:translateX(0)}
+#puqito #cart-drawer.open{transform:translateX(0);box-shadow:-8px 0 40px rgba(59,42,29,.18)}
 
 #puqito .cart-drawer-head{
   display:flex;align-items:center;justify-content:space-between;
@@ -649,6 +659,9 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 #puqito .craft-h{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(28px,3.5vw,44px);letter-spacing:.02em;color:var(--ink);margin-bottom:10px}
 #puqito .craft-intro{font-size:14px;line-height:1.8;color:var(--ink-soft);max-width:60ch;margin-bottom:32px}
 #puqito .craft-intro strong{color:var(--ink)}
+#puqito .craft-fig{margin:-8px 0 32px;border-radius:14px;overflow:hidden;background:var(--bg2)}
+#puqito .craft-fig img{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:50% 45%}
+@media(max-width:700px){#puqito .craft-fig img{aspect-ratio:4/3}}
 
 /* quality grid */
 #puqito .craft-quality-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
