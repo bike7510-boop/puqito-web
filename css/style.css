@@ -91,50 +91,57 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 #puqito #mobile .mrow button{flex:1;padding:12px;border:1px solid var(--line);background:var(--paper);border-radius:10px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer}
 #puqito #mobile .mrow button[aria-pressed="true"]{background:var(--brown);color:var(--paper);border-color:var(--brown)}
 
-/* ---------- hero ---------- */
-#puqito #hero{flex:1 1 auto;position:relative;min-height:0;overflow:hidden;
-  background:radial-gradient(120% 90% at 50% -20%,var(--paper),transparent 60%),
-    radial-gradient(120% 120% at 50% 130%,var(--bg2),transparent 55%),var(--bg)}
-#puqito #stage{position:absolute;inset:0;z-index:1}
-#puqito #stage canvas{position:absolute;inset:0}
-#puqito .ui{position:absolute;inset:0;z-index:3;pointer-events:none;transition:opacity .4s}
-#puqito .ui>*{pointer-events:auto}
-#puqito .chev{position:absolute;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:rgba(242,232,215,.5);backdrop-filter:blur(3px);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:.25s cubic-bezier(.22,1,.36,1)}
-#puqito .chev:hover{background:var(--paper);border-color:var(--ink);transform:translateY(-50%) scale(1.05)}
-#puqito .chev:active{transform:translateY(-50%) scale(.94)}
-#puqito .chev.left{left:26px}#puqito .chev.right{right:26px}
-#puqito .chev svg{width:17px;height:17px;transition:transform .25s cubic-bezier(.22,1,.36,1)}
-#puqito .chev.left:hover svg{transform:translateX(-2px)}
-#puqito .chev.right:hover svg{transform:translateX(2px)}
-#puqito .meta{position:absolute;right:30px;bottom:76px;text-align:right;transition:opacity .28s ease}
-#puqito .meta .name{font-family:"Cormorant Garamond",serif;font-size:22px}
-#puqito .meta .price{font-size:13px;color:var(--ink-soft);margin-top:3px}
-#puqito .meta .count{font-size:10px;letter-spacing:.3em;color:var(--muted);margin-top:9px;text-transform:uppercase}
-#puqito .sizes{position:absolute;right:26px;bottom:26px;display:flex;flex-direction:row;gap:7px;z-index:4}
-#puqito .sz{min-width:36px;height:36px;padding:0 6px;border-radius:9px;cursor:pointer;border:1px solid var(--line);background:rgba(242,232,215,.65);backdrop-filter:blur(4px);font-size:12px;color:var(--ink-soft);display:grid;place-items:center;transition:.22s cubic-bezier(.22,1,.36,1)}
-#puqito .sz:hover{transform:translateY(-2px);border-color:var(--ink)}
-#puqito .sz:active{transform:translateY(0) scale(.93)}
-#puqito .sz[aria-checked="true"]{background:var(--brown);color:var(--paper);border-color:var(--brown)}
-#puqito #palette{position:absolute;z-index:4;right:26px;top:50%;transform:translateY(-140%);transition:none}
-#puqito #palette .lbl{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;text-align:right}
-#puqito .swatches{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
-#puqito .sw{width:30px;height:16px;border-radius:3px;cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 2px 6px rgba(59,42,29,.14);transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
-#puqito .sw:hover{transform:scale(1.15) translateX(-3px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),0 4px 12px rgba(59,42,29,.22)}
-#puqito .sw:active{transform:scale(1.05) translateX(-3px)}
-#puqito .sw[aria-checked="true"]::after{content:"";position:absolute;inset:-5px;border-radius:6px;border:1px solid var(--ink);transition:.2s}
-#puqito .cart{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4}
-#puqito .cart button{font-family:"Satoshi",system-ui,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:var(--brown);color:var(--paper);border:none;border-radius:100px;padding:14px 28px;cursor:pointer;transition:.3s cubic-bezier(.22,1,.36,1)}
-#puqito .cart button:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,42,29,.28)}
-#puqito .cart button:active{transform:translateY(0) scale(.97)}
-#puqito .tagline{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:17px;color:var(--ink-soft);letter-spacing:.04em;white-space:nowrap;z-index:4;pointer-events:none;opacity:.75}
-#puqito .hint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);z-index:4;white-space:nowrap}
-#puqito #load{position:absolute;inset:0;z-index:5;display:grid;place-items:center;color:var(--ink-soft);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
-#puqito #load::before{content:'';width:min(40vh,260px);height:min(52vh,340px);border-radius:18px;
-  background:linear-gradient(90deg,var(--bg2) 25%,var(--paper) 50%,var(--bg2) 75%);
-  background-size:200% 100%;animation:pq-shimmer 1.8s ease-in-out infinite}
-@keyframes pq-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-#puqito #load.static{align-items:center;justify-content:center}
-#puqito #load.static::before{display:none}
+/* ---------- hero: the wardrobe (js/wardrobe.js) ----------
+   The render is 16:9 and covers the hero like object-fit:cover. --fh is the rendered
+   frame height, so the copy and the bag buttons stay pinned to the picture (the wall
+   above the rail, the bags) at any window shape. Container units = #hero's own size. */
+#puqito #hero{flex:1 1 auto;position:relative;min-height:0;overflow:hidden;background:#D8CEC1;
+  container-type:size;--fh:max(100cqh,56.25cqw)}
+#puqito .wr-scroll{position:absolute;inset:0;overflow:hidden}
+#puqito .wr-frame{position:absolute;left:50%;top:50%;width:calc(var(--fh) * 16 / 9);height:var(--fh);transform:translate(-50%,-50%)}
+#puqito .wr-img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+#puqito .wr-spots{position:absolute;inset:0}
+
+/* copy on the wall above the rail (rail ≈ 31% of the frame height) */
+#puqito .wr-copy{position:absolute;left:50%;transform:translateX(-50%);z-index:3;text-align:center;
+  top:calc((100cqh - var(--fh)) / 2 + var(--fh) * .055);width:min(720px,92cqw);
+  display:flex;flex-direction:column;align-items:center;gap:calc(var(--fh) * .011)}
+#puqito .wr-eyebrow{font-size:clamp(10px,calc(var(--fh) * .0125),12px);letter-spacing:.26em;text-transform:uppercase;color:var(--ink-soft)}
+#puqito .wr-title{font-family:"Cormorant Garamond",serif;font-weight:300;line-height:1.02;letter-spacing:-.01em;
+  font-size:clamp(30px,calc(var(--fh) * .066),74px);color:var(--ink)}
+#puqito .wr-sub{font-size:clamp(13px,calc(var(--fh) * .016),16px);color:var(--ink-soft)}
+#puqito .wr-ctas{display:flex;gap:10px;margin-top:calc(var(--fh) * .01);flex-wrap:wrap;justify-content:center}
+#puqito .wr-cta{font-family:"Satoshi",system-ui,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  background:var(--brown);color:var(--paper);border:1px solid var(--brown);border-radius:100px;padding:13px 26px;cursor:pointer;
+  transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s,background .3s}
+#puqito .wr-cta:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(59,42,29,.28)}
+#puqito .wr-cta:active{transform:translateY(0) scale(.97)}
+#puqito .wr-cta.ghost{background:rgba(242,232,215,.55);color:var(--ink);border-color:rgba(59,42,29,.35);backdrop-filter:blur(4px)}
+#puqito .wr-cta.ghost:hover{background:var(--paper);box-shadow:0 8px 22px rgba(59,42,29,.14)}
+
+/* one button per bag; the paper hang-tag swings in on hover/focus */
+#puqito .wr-spot{position:absolute;background:none;border:0;padding:0;cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent}
+#puqito .wr-spot:focus-visible{outline:2px solid var(--paper);outline-offset:4px;box-shadow:0 0 0 5px rgba(59,42,29,.55)}
+#puqito .wr-tag{position:absolute;left:84%;top:var(--tag-y);display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  padding:9px 13px 9px 22px;background:#F6EFE3;border-radius:3px 8px 8px 3px;white-space:nowrap;pointer-events:none;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 24px rgba(59,42,29,.22),0 2px 5px rgba(59,42,29,.15);
+  transform-origin:0 50%;opacity:0;transform:translateY(-50%) rotate(-7deg) scale(.94);
+  transition:opacity .25s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+#puqito .wr-tag::before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
+  background:#D8CEC1;box-shadow:inset 0 1px 2px rgba(59,42,29,.45)}                /* punched hole */
+#puqito .wr-tag::after{content:"";position:absolute;right:100%;top:50%;width:22px;height:1px;margin-top:-.5px;
+  background:rgba(59,42,29,.55);transform-origin:100% 50%;transform:rotate(-14deg)}  /* the string to the bag */
+#puqito .wr-tag-name{font-family:"Cormorant Garamond",serif;font-size:18px;line-height:1.05;color:var(--ink)}
+#puqito .wr-tag-price{font-size:11px;letter-spacing:.12em;color:var(--ink-soft)}
+#puqito .wr-spot:hover .wr-tag,#puqito .wr-spot:focus-visible .wr-tag{opacity:1;transform:translateY(-50%) rotate(2deg)}
+#puqito .wr-pick{position:absolute;left:50%;bottom:clamp(12px,2.4cqh,26px);transform:translateX(-50%);z-index:3;
+  padding:7px 14px;border-radius:100px;background:rgba(242,232,215,.72);backdrop-filter:blur(4px);
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink);white-space:nowrap;pointer-events:none}
+/* touch screens have no hover: show the tags all the time, a little smaller */
+@media(hover:none){
+  #puqito .wr-tag{opacity:1;transform:translateY(-50%) rotate(2deg);padding:6px 10px 6px 18px}
+  #puqito .wr-tag-name{font-size:15px}
+}
 
 /* ---------- product detail (fade + slide-up entrance) ---------- */
 #puqito #detail{position:fixed;inset:98px 0 0 0;z-index:50;background:var(--bg);display:flex;opacity:0;visibility:hidden;transform:translateY(40px) scale(.985);transition:opacity .45s cubic-bezier(.22,1,.36,1),visibility .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1);overflow:auto}
@@ -178,6 +185,11 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 #puqito #detail .d-attr-tip-body{font-size:12px;line-height:1.7;color:var(--ink-soft)}
 #puqito #detail .dslbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 #puqito #detail .dsizes{display:flex;gap:8px;margin-bottom:26px}
+#puqito #detail .dslbl b{color:var(--ink);font-weight:500;letter-spacing:.08em}
+#puqito #detail .dswatches{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+#puqito #detail .dsw{width:26px;height:26px;border-radius:50%;cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 2px 6px rgba(59,42,29,.14);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+#puqito #detail .dsw:hover{transform:scale(1.12)}
+#puqito #detail .dsw[aria-checked="true"]::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--ink)}
 #puqito #detail .dsz{min-width:40px;height:40px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;font-size:13px;color:var(--ink-soft)}
 #puqito #detail .dsz[aria-checked="true"]{background:var(--brown);color:var(--paper);border-color:var(--brown)}
 #puqito #detail .d-dims-val{font-size:11px;color:var(--muted);margin-left:10px;align-self:center}
@@ -596,12 +608,18 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   #puqito #nav .links{display:none}
   #puqito #nav .right .drop{display:none}
   #puqito #burger{display:block}
-  #puqito .chev.left{left:12px}#puqito .chev.right{right:12px}#puqito .chev{width:44px;height:44px}
-  #puqito .meta{left:50%;right:auto;bottom:130px;transform:translateX(-50%);text-align:center}
-  #puqito .sizes{right:14px;bottom:80px;flex-direction:row}
-  #puqito .hint{display:none}#puqito .cart{bottom:28px}
-  #puqito #palette{right:14px;top:50%;transform:translateY(-140%)}
-  #puqito #palette .lbl{display:none}
+  /* hero: copy on top, the rail below as a sideways strip that snaps bag to bag */
+  #puqito #hero{display:flex;flex-direction:column;container-type:normal}
+  #puqito .wr-copy{position:static;transform:none;width:auto;padding:22px 20px 14px;gap:8px}
+  #puqito .wr-title{font-size:clamp(30px,9vw,40px)}
+  #puqito .wr-eyebrow{font-size:10px}#puqito .wr-sub{font-size:14px}
+  #puqito .wr-scroll{position:relative;inset:auto;flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+  #puqito .wr-scroll::-webkit-scrollbar{display:none}
+  #puqito .wr-frame{position:relative;left:auto;top:auto;transform:none;height:100%;width:auto;aspect-ratio:16/9;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%)}
+  #puqito .wr-spot{scroll-snap-align:center}
+  #puqito .wr-pick{bottom:14px}
   #puqito #detail .dwrap{grid-template-columns:1fr;padding:70px 22px 40px;gap:22px}
   #puqito #detail .dimg{min-height:42vh}
   #puqito .shop-mobile-bar{display:flex}
@@ -673,7 +691,8 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 
 /* reduced motion: overlays appear without slides, scale or shimmer */
 @media(prefers-reduced-motion:reduce){
-  #puqito #load::before{animation:none}
+  #puqito .wr-tag,#puqito .wr-cta{transition:opacity .2s ease}
+  #puqito .wr-spot:hover .wr-tag,#puqito .wr-spot:focus-visible .wr-tag{transform:translateY(-50%)}
   #puqito #detail{transform:none;transition:opacity .2s ease,visibility .2s}
   #puqito #detail.show{transform:none}
   #puqito .pg.show{animation:none}

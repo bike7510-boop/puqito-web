@@ -28,9 +28,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 <noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
-<link rel="preload" href="assets/bags/mocha.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/hero/wardrobe-960.webp 960w, assets/hero/wardrobe-1280.webp 1280w, assets/hero/wardrobe-1920.webp 1920w, assets/hero/wardrobe-2560.webp 2560w" imagesizes="(max-width:780px) 190vh, max(100vw, 178vh)">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
 </head>
 <body>
@@ -71,21 +71,28 @@
 
   <h1 class="sr-only" data-i18n="h1">Puqito — handmade crochet bags</h1>
 
-  <!-- hero (interactive product viewer) -->
-  <div id="hero">
-    <div id="stage"></div>
-    <div id="load"></div>
-    <div class="ui">
-      <button class="chev left" id="prev" aria-label="Prev" data-i18n-aria="ariaPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="chev right" id="next" aria-label="Next" data-i18n-aria="ariaNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div id="palette"><div class="lbl" id="t-yarn">yarn</div><div class="swatches" id="swatches" role="radiogroup" aria-label="Yarn color" data-i18n-aria="ariaYarn"></div></div>
-      <div class="sizes" id="sizes" role="radiogroup" aria-label="Size" data-i18n-aria="sizeLbl"><div class="sz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div><div class="sz" data-s="1" role="radio" tabindex="0" aria-checked="false">M</div><div class="sz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div></div>
-      <div class="meta"><div class="name" id="bname">—</div><div class="price" id="bprice">—</div><div class="count" id="bcount">01 / 04</div></div>
-      <div class="tagline">Made for your moments.</div>
-      <div class="hint" id="t-hint">← → shapes · palette = yarn · tap the bag</div>
-      <div class="cart"><button id="add">View details</button></div>
+  <!-- hero: the wardrobe — a pre-rendered rail of bags (Blender: scripts/blender-wardrobe-scene.py);
+       each bag is a button over its spot in the image, built by js/wardrobe.js -->
+  <section id="hero" class="wardrobe" aria-labelledby="wr-title">
+    <div class="wr-copy">
+      <p class="wr-eyebrow" data-i18n="heroEyebrow">Handmade in Slovakia · natural cotton</p>
+      <h2 class="wr-title" id="wr-title" data-i18n="heroTitle">Pick what fits the day.</h2>
+      <p class="wr-sub" data-i18n="heroSub">Every bag crocheted by hand, one stitch at a time.</p>
+      <div class="wr-ctas">
+        <button class="wr-cta" id="wr-shop" data-i18n="heroCta">Shop the rail</button>
+        <button class="wr-cta ghost" id="wr-craft" data-i18n="heroCta2">How they’re made</button>
+      </div>
     </div>
-  </div>
+    <div class="wr-scroll" id="wr-scroll">
+      <div class="wr-frame" id="wr-frame">
+        <img class="wr-img" src="assets/hero/wardrobe-1920.webp"
+             srcset="assets/hero/wardrobe-960.webp 960w, assets/hero/wardrobe-1280.webp 1280w, assets/hero/wardrobe-1920.webp 1920w, assets/hero/wardrobe-2560.webp 2560w"
+             sizes="(max-width:780px) 190vh, max(100vw, 178vh)" width="2560" height="1440" alt="" fetchpriority="high" decoding="async">
+        <div class="wr-spots" id="wr-spots" role="group" aria-label="Bags on the rail" data-i18n-aria="heroRail"></div>
+      </div>
+    </div>
+    <p class="wr-pick" data-i18n="heroPick">Tap a bag to see it up close</p>
+  </section>
 
 
   <!-- ── Shop page ─────────────────────────────────────── -->
@@ -387,6 +394,8 @@
         <div class="dprice" id="d-price"></div>
         <div class="ddesc" id="d-desc"></div>
         <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
+        <div class="dslbl"><span data-i18n="yarn">yarn</span> · <b id="d-yarnname"></b></div>
+        <div class="dswatches" id="d-swatches" role="radiogroup" aria-label="Yarn colour" data-i18n-aria="ariaYarn"></div>
         <div class="dslbl" id="d-sizelbl">Size</div>
         <div class="dsizes" id="d-sizes" role="radiogroup" aria-label="Size" data-i18n-aria="sizeLbl">
           <div class="dsz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div>
@@ -483,8 +492,6 @@
   </div>
 </div><!-- /#puqito -->
 
-  <!-- PixiJS loads here, not in <head>: it was render-blocking (~450 KB) and only hero.js needs it -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
   <script src="js/config.js?v=10"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
@@ -531,11 +538,12 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=9"></script>
+  <script src="js/i18n.js?v=10"></script>
   <script src="js/a11y.js?v=2"></script>
-  <script src="js/hero.js?v=25"></script>
+  <script src="js/hero.js?v=26"></script>
   <script src="js/shop.js?v=8"></script>
   <script src="js/pages.js?v=9"></script>
+  <script src="js/wardrobe.js?v=1"></script>
   <script src="js/cart.js?v=12"></script>
   <script src="js/craft.js?v=2"></script>
   <script>
