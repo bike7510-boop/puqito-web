@@ -29,7 +29,14 @@ WIRE_R = 0.0024          # S-hook wire
 R1 = ROD_R + WIRE_R + 0.0006   # upper hook radius (sits on the rod)
 R2 = 0.022               # lower hook radius (holds the bag)
 SHANK = 0.030
-BAG_X = (-0.54, -0.18, 0.18, 0.54)
+BAG_X = (-0.545, -0.175, 0.185, 0.54)
+# handmade: no two alike — size, strap length, how each one hangs
+VARIETY = {
+    'mocha': dict(sx=1.00, sz=0.97, drop=0.40, lean=0.010, roll=1.6),
+    'red':   dict(sx=1.03, sz=1.00, drop=0.37, lean=-0.006, roll=-1.1),
+    'navy':  dict(sx=1.00, sz=1.00, drop=0, lean=0, roll=0.9),
+    'denim': dict(sx=0.98, sz=1.03, drop=0, lean=0, roll=-1.4),
+}
 
 BAGS = [
     # id, kind, W, H, D (M size), colour, yaw on the hook (deg) — real bags never hang square
@@ -263,11 +270,11 @@ def mat_label():
     if 'Sheen Weight' in b.inputs:
         b.inputs['Sheen Weight'].default_value = 0.3
     t = N.new('ShaderNodeTexImage')
-    t.image = ns['_img']('label_fabric.png', 'sRGB')
+    t.image = ns['_img']('label_woven.png', 'sRGB')
     tone = N.new('ShaderNodeMix')
     tone.data_type, tone.blend_type = 'RGBA', 'MULTIPLY'
     tone.inputs['Factor'].default_value = 1.0
-    tone.inputs[7].default_value = (0.80, 0.78, 0.74, 1)
+    tone.inputs[7].default_value = (0.90, 0.88, 0.85, 1)
     Lk.new(t.outputs['Color'], tone.inputs[6])
     Lk.new(tone.outputs[2], b.inputs['Base Color'])
     bump = N.new('ShaderNodeBump')
@@ -380,10 +387,10 @@ def warp_objects(objs, W, H, D, kind, seed, below=None):
         o.data.update()
 
 
-def build_tag(name, ns, W, H, D, c, z0, lw=0.042, lh=0.027):
+def build_tag(name, ns, W, H, D, c, z0, lw=0.050, lh=0.031, gap=0.0036):
     """blank woven tag on the outside front (Blender -Y), dense enough to follow the warp"""
     sw = ns['s_wall'](z0 + lh / 2)
-    yf = -(sw * D / 2) - 0.0036                    # just clears the displaced stitches
+    yf = -(sw * D / 2) - gap                       # just clears the stitches
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new('UVMap')
     NX, NY = 16, 8
@@ -410,32 +417,65 @@ def build_tag(name, ns, W, H, D, c, z0, lw=0.042, lh=0.027):
     return o
 
 
-def build_bucket(bid, W, H, D, x, cy, yarn, label, c, seed=0.0):
+def _peak(objs, H, apex, width=0.06, lift=0.011):
+    """the top of a handle/strap pulls into a soft peak where it sits on the hook"""
+    for o in objs:
+        for v in o.data.vertices:
+            if v.co.z > H:
+                u = min(1.0, (v.co.z - H) / (apex - H))
+                v.co.z += lift * max(0.0, 1 - abs(v.co.x) / width) ** 2 * u
+        o.data.update()
+
+
+def _both_faces(name, pts, c, seed, **kw):
+    """braid lumps on the front and the back face of a band lying in the x-z plane"""
+    out = []
+    for k, sgn in enumerate((-1, 1)):
+        def plane(j, p, T, sgn=sgn):
+            return (T.cross(Vector((0, sgn, 0)))).normalized()
+        out.append(braid_along(f'{name}{"F" if sgn < 0 else "B"}', pts, plane, c, seed + 11 * k, **kw))
+    return out
+
+
+def build_bucket(bid, W, H, D, x, cy, yarn, label, c, seed=0.0, col='#2B3157'):
     ns = bag_ns(W, H, D)
-    body, handle, lab = ns['build_body'](c), ns['build_handle'](c), ns['build_label'](c)
-    for o, nm in ((body, 'Body'), (handle, 'Handle'), (lab, 'Label')):
+    body, lab = ns['build_body'](c), ns['build_label'](c)
+    for o, nm in ((body, 'Body'), (lab, 'Label')):
         o.name = f'{bid}_{nm}'
         o.data.name = o.name
-    body.data.materials.append(yarn)
-    handle.data.materials.append(yarn)
+    gap = mat_gap(f'gap_{bid}', col)
+    body.data.materials.append(gap)
     lab.data.materials.append(label)
-    warp_objects([body, lab], W, H, D, 'bucket', seed)
-    warp_objects([handle], W, H, D, 'bucket', seed, below=H + 0.01)   # the ends tucked inside the rim
-    # the handle's top pulls into a soft peak where it sits on the hook
-    zs = [v.co.z for v in handle.data.vertices]
-    apex = max(zs)
-    for v in handle.data.vertices:
-        if v.co.z > H:
-            u = (v.co.z - H) / (apex - H)
-            v.co.z += 0.011 * max(0.0, 1 - abs(v.co.x) / 0.06) ** 2 * u
-    handle.data.update()
-    subdivide_for_displacement(body)
-    subdivide_for_displacement(handle)
-    apex_top = max(v.co.z for v in handle.data.vertices) + DISP_SCALE * 0.25
-    return place([body, handle, lab], x, cy, hook_contact_z() - apex_top, c)
+    st = build_stitches(f'{bid}_Stitches', ns, c, seed=int(seed * 100) + 1)
+    st.data.materials.append(yarn)
+    # braided handle: a flat band facing the camera, chunky braid on both faces
+    A, RIM = ns['A'], ns['RIM_R']
+    HB = 0.0125                                    # band half-width (radial)
+    x0 = ns['s_wall'](H - 0.02) * A - 2 * RIM - HB * 0.55
+    Ha, DROP = 0.14, 0.035
+    pts = [Vector((-x0, 0, H - DROP + DROP * j / 8)) for j in range(8)]
+    for j in range(91):
+        al = math.pi * (1 - j / 90)
+        pts.append(Vector((x0 * math.cos(al), 0, H + Ha * max(0.0, math.sin(al)) ** 0.8)))
+    pts += [Vector((x0, 0, H - DROP * j / 8)) for j in range(1, 9)]
+    for j, p in enumerate(pts):                    # handmade: not a perfect arch
+        p.x += 0.002 * noise.noise(Vector((j * 0.07 + seed, 0.3, 0.1)))
+    core = tube(f'{bid}_Handle', pts, HB * 0.9, c, nr=20, flat=0.5)
+    core.data.materials.append(gap)
+    braid = _both_faces(f'{bid}_Braid', pts, c, int(seed * 100) + 5, pitch=0.0165, L=0.027,
+                        ra=0.0072, rd=0.0056, across=0.0100, tilt=34, columns=2, lift=0.0030, taper=0.7, loop=True)
+    for o in braid:
+        o.data.materials.append(yarn)
+    hand = [core] + braid
+    warp_objects([body, lab, st], W, H, D, 'bucket', seed)
+    warp_objects(hand, W, H, D, 'bucket', seed, below=H + 0.01)
+    apex = max(v.co.z for o in hand for v in o.data.vertices)
+    _peak(hand, H, apex)
+    apex_top = max(v.co.z for o in hand for v in o.data.vertices) - 0.004   # braid squashes onto the hook
+    return place([body, st, lab] + hand, x, cy, hook_contact_z() - apex_top, c)
 
 
-def build_crossbody(bid, W, H, D, x, cy, yarn, label, c, drop=0.30, strap_r=0.0090, seed=0.0):
+def build_crossbody(bid, W, H, D, x, cy, yarn, label, c, drop=0.38, seed=0.0, col='#8A6A5A', lean=0.0):
     ns = bag_ns(W, H, D)
     # softer, rounder tub than the bucket (matches the crossbody photos): oval ends,
     # well-rounded bottom, narrower opening
@@ -449,29 +489,343 @@ def build_crossbody(bid, W, H, D, x, cy, yarn, label, c, drop=0.30, strap_r=0.00
     ns['s_wall'] = s_cross
     body = ns['build_body'](c)
     body.name = body.data.name = f'{bid}_Body'
-    body.data.materials.append(yarn)
-    # strap: chunky flat crochet band, taut V up over the hook, rounded tip, a little uneven
-    xo = s_cross(H) * W / 2 + strap_r * 0.35
-    e = 0.05
-    pts = [Vector((-xo, 0, H - 0.04 + 0.04 * j / 6)) for j in range(6)]
-    n = 140
+    gap = mat_gap(f'gap_{bid}', col)
+    body.data.materials.append(gap)
+    st = build_stitches(f'{bid}_Stitches', ns, c, seed=int(seed * 100) + 1, w=0.0210, h=0.0170)
+    st.data.materials.append(yarn)
+    # strap: a long crochet chain, taut from the hook down to the body sides, a little twisted
+    xo = s_cross(H) * W / 2 + 0.004
+    e = 0.04
+    pts = [Vector((-xo, 0, H - 0.035 + 0.035 * j / 6)) for j in range(6)]
+    n = 160
     k = math.sqrt(1 + e * e) - e
     for j in range(n + 1):
-        s = -1 + 2 * j / n
-        zz = H + drop * (1 - (math.sqrt(s * s + e * e) - e) / k)
-        wob = 0.0022 * noise.noise(Vector((s * 6 + seed, 0.5, 0.2)))
-        pts.append(Vector((xo * s + wob, 0.0015 * noise.noise(Vector((s * 4, seed, 1.0))), zz)))
-    pts += [Vector((xo, 0, H - 0.04 * j / 6)) for j in range(1, 7)]
-    strap = tube(f'{bid}_Strap', pts, strap_r, c, nr=16, uv_len=(0.01 * 4, 0.011 * 4), flat=0.5)
-    strap.data.materials.append(yarn)
-    lab = build_tag(f'{bid}_Label', ns, W, H, D, c, z0=H - 0.07)
+        sv = -1 + 2 * j / n
+        zz = H + drop * (1 - (math.sqrt(sv * sv + e * e) - e) / k)
+        wob = 0.003 * noise.noise(Vector((sv * 5 + seed, 0.5, 0.2)))
+        # under load a strap leg bows very slightly outwards (it's a chain, not a rod)
+        bow = 0.006 * math.sin(math.pi * min(1.0, abs(sv))) * (1 if sv > 0 else -1)
+        pts.append(Vector((xo * sv + wob + bow + lean * (1 - abs(sv)), 0.002 * noise.noise(Vector((sv * 4, seed, 1.0))), zz)))
+    pts += [Vector((xo, 0, H - 0.035 * j / 6)) for j in range(1, 7)]
+    core = tube(f'{bid}_Strap', pts, 0.0060, c, nr=14, flat=0.6)
+    core.data.materials.append(gap)
+    chain = _both_faces(f'{bid}_Chain', pts, c, int(seed * 100) + 7, pitch=0.0115, L=0.0175,
+                        ra=0.0047, rd=0.0036, across=0.0050, tilt=30, columns=1, lift=0.0030, twist=0.35)
+    for o in chain:
+        o.data.materials.append(yarn)
+    strap = [core] + chain
+    lab = build_tag(f'{bid}_Label', ns, W, H, D, c, z0=H - 0.075, gap=0.0098)
     lab.data.materials.append(label)
-    warp_objects([body, lab], W, H, D, 'crossbody', seed)
-    warp_objects([strap], W, H, D, 'crossbody', seed, below=H + 0.01)
-    subdivide_for_displacement(body)
-    subdivide_for_displacement(strap)
-    apex_top = max(v.co.z for v in strap.data.vertices) + DISP_SCALE * 0.25
-    return place([body, strap, lab], x, cy, hook_contact_z() - apex_top, c)
+    warp_objects([body, lab, st], W, H, D, 'crossbody', seed)
+    warp_objects(strap, W, H, D, 'crossbody', seed, below=H + 0.01)
+    apex_top = max(v.co.z for o in strap for v in o.data.vertices) - 0.003
+    return place([body, st, lab] + strap, x, cy, hook_contact_z() - apex_top, c)
+
+
+# ─────────────────────────────── chunky T-shirt yarn (real stitch geometry) ───────────────────────────────
+# The reference bags (assets/3d/src/reference/stand-in-photos/) are single crochet in chunky T-shirt yarn: fat, smooth
+# jersey "V" stitches ~1.7 cm wide, a rolled rim of stitch tops, a braided handle / a long chain
+# strap. A baked texture can't give the lumpy silhouette, so every stitch is geometry: two
+# tapered jersey legs per stitch, laid over the lathe body (which is darkened and just fills the
+# gaps between stitches). Bag-local coords, base at z=0 — hang_warp() is applied afterwards.
+
+STITCH_W, STITCH_H = 0.0190, 0.0160      # bucket stitch width / row height (photo: ~16 across the front)
+LEG_RA, LEG_RD = 0.0046, 0.0037          # jersey leg half-width / half-depth
+
+
+class Shell:
+    """the bag's outer surface as F(theta, u): theta around (superellipse), u = arc length up the profile"""
+
+    def __init__(self, ns):
+        self.ns = ns
+        HH, A, B = ns['HH'], ns['A'], ns['B']
+        sw = ns['s_wall']
+        FZ = 0.045
+        sz = sw(FZ)
+        prof = [(0.78, 0.0)]
+        for j in range(1, 9):
+            f = j / 8 * math.pi / 2
+            prof.append((0.78 + (sz - 0.78) * math.sin(f), FZ * (1 - math.cos(f))))
+        for j in range(1, 49):
+            y = FZ + (HH - FZ) * j / 48
+            prof.append((sw(y), y))
+        reff = (A + B) / 2
+        L = [0.0]
+        for (s0, y0), (s1, y1) in zip(prof, prof[1:]):
+            L.append(L[-1] + math.hypot((s1 - s0) * reff, y1 - y0))
+        self.prof, self.L = prof, L
+        # arc-length table round the footprint (scale 1) so stitches are evenly spaced
+        n = 1440
+        pts = [ns['se'](2 * math.pi * i / n) for i in range(n + 1)]
+        C = [0.0]
+        for p, q in zip(pts, pts[1:]):
+            C.append(C[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+        self.C, self.per = C, C[-1]
+
+    def theta_at(self, frac):
+        """theta at a fraction of the perimeter"""
+        target = (frac % 1.0) * self.per
+        C = self.C
+        lo, hi = 0, len(C) - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if C[mid] < target:
+                lo = mid
+            else:
+                hi = mid
+        f = (target - C[lo]) / ((C[hi] - C[lo]) or 1)
+        return 2 * math.pi * (lo + f) / (len(C) - 1)
+
+    def su(self, u):
+        L, prof = self.L, self.prof
+        u = max(0.0, min(L[-1], u))
+        for k in range(1, len(L)):
+            if L[k] >= u:
+                f = (u - L[k - 1]) / ((L[k] - L[k - 1]) or 1)
+                (s0, y0), (s1, y1) = prof[k - 1], prof[k]
+                return s0 + (s1 - s0) * f, y0 + (y1 - y0) * f
+        return prof[-1]
+
+    def F(self, th, u, off=0.0):
+        ns = self.ns
+        s, y = self.su(u)
+        C, N = ns['se'](th), ns['cn'](th)
+        x, z = s * C[0] + off * N[0], s * C[1] + off * N[1]
+        yy = y - (ns['dip'](th) * (y / ns['HH']) ** 3 if y > 0.02 else 0.0)
+        w = 0.0025 * noise.noise(Vector((x * 9, yy * 9, z * 9))) * min(1.0, y / 0.04)
+        return Vector((x + w * N[0], -(z + w * N[1]), yy))
+
+    def frame(self, th, u):
+        d = 1e-3
+        p = self.F(th, u)
+        t = (self.F(th + d, u) - self.F(th - d, u)).normalized()
+        up = (self.F(th, u + d) - self.F(th, u - d)).normalized()
+        n = up.cross(t).normalized()
+        if n.dot(Vector((p.x, p.y, 0))) < 0:
+            n = -n
+        up = t.cross(n).normalized()
+        if up.z < 0:
+            up = -up
+        return p, t, up, n
+
+
+def _capsule(bm, uvl, rnd, path, side, depth, ra, rd, value, nr=10, taper=0.55):
+    """jersey lump along a short path; side/depth = per-point unit vectors (cross-section axes)"""
+    rings = []
+    m = len(path)
+    for j, p in enumerate(path):
+        s = j / (m - 1)
+        k = (taper + (1 - taper) * math.sin(math.pi * s)) ** 0.6   # tapered, tucked ends
+        ring = []
+        for i in range(nr):
+            ph = 2 * math.pi * i / nr
+            ring.append(bm.verts.new(p + side[j] * (ra * k * math.cos(ph)) + depth[j] * (rd * k * math.sin(ph))))
+        rings.append(ring)
+    faces = []
+    for j in range(m - 1):
+        for i in range(nr):
+            i2 = (i + 1) % nr
+            f = bm.faces.new((rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]))
+            for lp, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                lp[uvl].uv = (ii / nr, jj / (m - 1))
+            faces.append(f)
+    for ring, end, sgn in ((rings[0], path[0], -1), (rings[-1], path[-1], 1)):
+        dirv = (path[-1] - path[0]).normalized() * sgn
+        pole = bm.verts.new(end + dirv * ra * 0.35 - depth[0 if sgn < 0 else -1] * rd * 0.3)
+        for i in range(nr):
+            f = bm.faces.new((ring[i], ring[(i + 1) % nr], pole) if sgn > 0 else (ring[(i + 1) % nr], ring[i], pole))
+            for lp in f.loops:
+                lp[uvl].uv = (0.5, 0.0 if sgn < 0 else 1.0)
+            faces.append(f)
+    for f in faces:
+        for lp in f.loops:
+            lp[rnd] = (value, value, value, 1.0)
+
+
+def _lump_bm():
+    bm = bmesh.new()
+    return bm, bm.loops.layers.uv.new('UVMap'), bm.loops.layers.float_color.new('rnd')
+
+
+def _finish(name, bm, c):
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return mesh_obj(name, bm, c)
+
+
+def build_stitches(name, ns, c, seed, w=STITCH_W, h=STITCH_H):
+    """single crochet in the round over the outer wall + the rolled rim of stitch tops"""
+    sh = Shell(ns)
+    rng = __import__('random').Random(seed)
+    bm, uvl, rnd = _lump_bm()
+    rows = max(3, round(sh.L[-1] / h))
+    hh = sh.L[-1] / rows
+    n = max(12, round(sh.per * 0.96 / w))
+    lean = 0.47                                    # rows sit half a stitch over (brickwork)
+    for k in range(rows):
+        u = (k + 0.5) * hh
+        for i in range(n):
+            frac = (i + k * lean + rng.uniform(-0.07, 0.07)) / n
+            th = sh.theta_at(frac)
+            p, t, up, nn = sh.frame(th, u + rng.uniform(-0.0015, 0.0015))
+            s, _ = sh.su(u)
+            ww = w * s * (1 + rng.uniform(-0.06, 0.06))
+            ra, rd = LEG_RA * (1 + rng.uniform(-0.07, 0.07)), LEG_RD * (1 + rng.uniform(-0.08, 0.08))
+            val = rng.uniform(0.0, 1.0)
+            # knob: the plump loop on top of the stitch (what you see most of)
+            kc = p + up * (0.16 * hh) + t * (rng.uniform(-0.03, 0.03) * ww)
+            tl = rng.uniform(-0.12, 0.12)
+            kd = (t * math.cos(tl) + up * math.sin(tl)).normalized()
+            kr = 0.0046 * (1 + rng.uniform(-0.08, 0.08))
+            # a loop of flat yarn: comes out of the fabric, arcs forward, dives back in
+            path = [kc + kd * (0.86 * ww * (j / 9 - 0.5)) + nn * (kr * (-0.55 + 1.30 * math.sin(math.pi * j / 9) ** 0.7))
+                    for j in range(10)]
+            _capsule(bm, uvl, rnd, path, [up] * 10, [nn] * 10, 0.42 * hh * (1 + rng.uniform(-0.06, 0.06)), kr, val, taper=0.7)
+            # leg: slants down-left under the knob to the row below
+            if k == 0:
+                continue
+            top = p + t * (0.02 * ww) - up * (0.05 * hh)
+            bot = p - t * (0.34 * ww) - up * (0.66 * hh)
+            dv = (top - bot).normalized()
+            sd = dv.cross(nn).normalized()
+            path = [bot.lerp(top, j / 7) + nn * (0.0036 * 0.35 + 0.0012 * math.sin(math.pi * j / 7)) for j in range(8)]
+            _capsule(bm, uvl, rnd, path, [sd] * 8, [nn] * 8, 0.0040, 0.0034, val, taper=0.7)
+    # rim: the tops of the last round lie over the rolled edge as a chain of plump loops
+    HH, RIM = ns['HH'], ns['RIM_R']
+    st = ns['s_wall'](HH)
+    for i in range(n):
+        th = sh.theta_at((i + 0.5 + rows * lean) / n)
+        C, N = ns['se'](th), ns['cn'](th)
+        dipv = ns['dip'](th)
+        ctr = Vector((st * C[0] - RIM * 1.1 * N[0], -(st * C[1] - RIM * 1.1 * N[1]), HH - dipv + RIM * 1.15))
+        th2 = sh.theta_at((i + 0.5 + rows * lean + 0.01) / n)
+        C2 = ns['se'](th2)
+        t = Vector((C2[0] - C[0], -(C2[1] - C[1]), 0)).normalized()
+        radial = Vector((N[0], -N[1], 0)).normalized()
+        tilt = math.radians(14 if i % 2 else -14) + rng.uniform(-0.1, 0.1)
+        upv = Vector((0, 0, 1))
+        dirv = (t * math.cos(tilt) + upv * math.sin(tilt) * 0.35).normalized()
+        L = w * st * 0.62
+        path = [ctr + dirv * (L * (j / 7 - 0.5)) for j in range(8)]
+        _capsule(bm, uvl, rnd, path, [radial] * 8, [upv] * 8, 0.0058, 0.0050, rng.uniform(0, 1))
+    return _finish(name, bm, c)
+
+
+def braid_along(name, pts, plane_n, c, seed, pitch=0.0125, L=0.020, ra=0.0052, rd=0.0046,
+                across=0.0068, tilt=38, twist=0.0, columns=2, lift=0.0042, taper=0.55, loop=False):
+    """crochet braid / chain over a centreline: lumps tilted alternately (herringbone)
+    pts: Vectors along the centreline; plane_n: function(j) -> the band's 'across' axis"""
+    rng = __import__('random').Random(seed)
+    bm, uvl, rnd = _lump_bm()
+    Ls = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        Ls.append(Ls[-1] + (b - a).length)
+
+    def at(s):
+        for j in range(1, len(Ls)):
+            if Ls[j] >= s:
+                f = (s - Ls[j - 1]) / ((Ls[j] - Ls[j - 1]) or 1)
+                return j, pts[j - 1].lerp(pts[j], f)
+        return len(pts) - 1, pts[-1]
+
+    s = pitch * 0.5
+    k = 0
+    while s < Ls[-1] - pitch * 0.3:
+        j, p = at(s)
+        T = (pts[min(len(pts) - 1, j)] - pts[max(0, j - 1)]).normalized()
+        X = plane_n(j, p, T)
+        tw = twist * math.sin(s * 5.5 + seed)
+        X = (X * math.cos(tw) + T.cross(X) * math.sin(tw)).normalized()
+        Nn = T.cross(X).normalized()
+        for col in range(columns):
+            off = (col - (columns - 1) / 2) * across * (1 if columns > 1 else 0)
+            if columns == 1:
+                off = across * 0.35 * (1 if k % 2 else -1)
+            sg = (1 if col % 2 == 0 else -1) * (1 if k % 2 == 0 or columns > 1 else -1)
+            a = math.radians(tilt) * sg + rng.uniform(-0.12, 0.12)
+            dirv = (T * math.cos(a) + X * math.sin(a)).normalized()
+            ctr = p + X * off
+            path, side, depth = [], [], []
+            for q in range(8):
+                f = q / 7
+                bulge = rd * (-0.5 + 1.25 * math.sin(math.pi * f) ** 0.7) if loop else 0.0012 * math.sin(math.pi * f)
+                path.append(ctr + dirv * (L * (f - 0.5)) + Nn * (lift + bulge))
+                side.append(dirv.cross(Nn).normalized())
+                depth.append(Nn)
+            _capsule(bm, uvl, rnd, path, side, depth, ra * (1 + rng.uniform(-0.06, 0.06)), rd, rng.uniform(0, 1), taper=taper)
+        s += pitch * (1 + rng.uniform(-0.05, 0.05))
+        k += 1
+    return _finish(name, bm, c)
+
+
+def mat_jersey(name, hexcol):
+    """T-shirt yarn: smooth matte jersey with a soft sheen, knit ribs along the strand,
+    a little dye/handling variation per stitch (the 'rnd' attribute)"""
+    old = bpy.data.materials.get(name)
+    if old:
+        bpy.data.materials.remove(old)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    N, Lk = m.node_tree.nodes, m.node_tree.links
+    b = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Roughness'].default_value = 0.78
+    for key, val in (('Sheen Weight', 0.22), ('Sheen Roughness', 0.40), ('Subsurface Weight', 0.04)):
+        if key in b.inputs:
+            b.inputs[key].default_value = val
+    at = N.new('ShaderNodeAttribute')
+    at.attribute_name = 'rnd'
+    mr = N.new('ShaderNodeMapRange')
+    mr.inputs['To Min'].default_value = 0.90
+    mr.inputs['To Max'].default_value = 1.07
+    Lk.new(at.outputs['Fac'], mr.inputs['Value'])
+    tc = N.new('ShaderNodeTexCoord')
+    nz = N.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value = 6.0
+    Lk.new(tc.outputs['Object'], nz.inputs['Vector'])
+    mr2 = N.new('ShaderNodeMapRange')
+    mr2.inputs['To Min'].default_value = 0.94
+    mr2.inputs['To Max'].default_value = 1.05
+    Lk.new(nz.outputs['Fac'], mr2.inputs['Value'])
+    mul = N.new('ShaderNodeMath')
+    mul.operation = 'MULTIPLY'
+    Lk.new(mr.outputs['Result'], mul.inputs[0])
+    Lk.new(mr2.outputs['Result'], mul.inputs[1])
+    col = N.new('ShaderNodeMix')
+    col.data_type, col.blend_type = 'RGBA', 'MULTIPLY'
+    col.inputs['Factor'].default_value = 1.0
+    col.inputs[6].default_value = hexlin(hexcol)
+    Lk.new(mul.outputs[0], col.inputs[7])
+    Lk.new(col.outputs[2], b.inputs['Base Color'])
+    # jersey knit ribs run along the strand (UV v), a few around it (UV u)
+    uv = N.new('ShaderNodeUVMap')
+    sep = N.new('ShaderNodeSeparateXYZ')
+    Lk.new(uv.outputs['UV'], sep.inputs['Vector'])
+    wav = N.new('ShaderNodeMath')
+    wav.operation = 'SINE'
+    sc = N.new('ShaderNodeMath')
+    sc.operation = 'MULTIPLY'
+    sc.inputs[1].default_value = 2 * math.pi * 9
+    Lk.new(sep.outputs['X'], sc.inputs[0])
+    Lk.new(sc.outputs[0], wav.inputs[0])
+    bump = N.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.12
+    bump.inputs['Distance'].default_value = 0.0003
+    Lk.new(wav.outputs[0], bump.inputs['Height'])
+    Lk.new(bump.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def mat_gap(name, hexcol):
+    """the lathe body under the stitches: only seen in the gaps, so dark and matte"""
+    old = bpy.data.materials.get(name)
+    if old:
+        bpy.data.materials.remove(old)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    r, g, bl, _ = hexlin(hexcol)
+    b.inputs['Base Color'].default_value = (r * 0.55, g * 0.55, bl * 0.55, 1)
+    b.inputs['Roughness'].default_value = 0.95
+    return m
 
 
 # ─────────────────────────────── styling: sideboard, vase, dried olive ───────────────────────────────
@@ -795,13 +1149,22 @@ def build_scene():
     build_rail(hw, brass)
     for (bid, kind, W, H, D, col, yaw), x in zip(BAGS, BAG_X):
         _, cy = build_hook(f'{bid}_Hook', x, hw, brass)
-        yarn = mat_yarn(f'yarn_{bid}', col)
+        yarn = mat_jersey(f'yarn_{bid}', col)
         seed = 3.7 * BAG_X.index(x)
+        v = VARIETY[bid]
         if kind == 'bucket':
-            bag_root = build_bucket(bid, W, H, D, x, cy, yarn, label, bags, seed=seed)
+            bag_root = build_bucket(bid, W * v['sx'], H * v['sz'], D, x, cy, yarn, label, bags, seed=seed, col=col)
         else:
-            bag_root = build_crossbody(bid, W, H, D, x, cy, yarn, label, bags, seed=seed)
-        bag_root.rotation_euler = (0, 0, math.radians(yaw))
+            bag_root = build_crossbody(bid, W * v['sx'], H * v['sz'], D, x, cy, yarn, label, bags, seed=seed,
+                                       col=col, drop=v['drop'], lean=v['lean'])
+        # nothing hangs dead square: a little yaw, and a roll where the weight sits off the hook
+        bag_root.rotation_euler = (0, math.radians(v['roll']), math.radians(yaw))
+        # ...pivoting on the hook, not on the base: keep the hang point where it was
+        a = hook_contact_z() - bag_root.location.z
+        r, yw = math.radians(v['roll']), math.radians(yaw)
+        bag_root.location.x -= a * math.sin(r) * math.cos(yw)
+        bag_root.location.y -= a * math.sin(r) * math.sin(yw)
+        bag_root.location.z += a * (1 - math.cos(r))
     style = coll('Styling', root)
     clear_coll(style)
     build_console(style)

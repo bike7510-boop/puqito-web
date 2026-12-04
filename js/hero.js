@@ -69,11 +69,12 @@
   /* ---------- yarn colour preview on the detail photo ----------
      Same idea the old WebGL hero used: a luminance copy of the photo (brightened so dark
      yarn can take a light colour) multiplied by the swatch colour, edges kept from the
-     PNG's alpha. Done once per bag+colour on a canvas and swapped in as the <img> src,
+     PNG's alpha. The luminance comes from bag.tint (a neutral grey render) when there is one. Done once per bag+colour on a canvas and swapped in as the <img> src,
      so the dimension annotations keep measuring a plain <img>. */
   const lumaCache=new Map(), tintCache=new Map();
   function loadLuma(bag){
-    if(lumaCache.has(bag.image)) return lumaCache.get(bag.image);
+    const src=bag.tint||bag.image;
+    if(lumaCache.has(src)) return lumaCache.get(src);
     const p=new Promise((res,rej)=>{ const img=new Image();
       img.onload=()=>{ try{
         const w=img.naturalWidth, h=img.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h;
@@ -82,8 +83,8 @@
         for(let i=0;i<px.length;i+=4){ const L=(0.299*px[i]+0.587*px[i+1]+0.114*px[i+2])/255; const g=Math.min(255,(0.55+L*0.6)*255); px[i]=px[i+1]=px[i+2]=g; }
         res({w,h,data:px});
       }catch(e){ rej(e); } };
-      img.onerror=rej; img.src=bag.image; });
-    lumaCache.set(bag.image,p); p.catch(()=>lumaCache.delete(bag.image)); return p;
+      img.onerror=rej; img.src=src; });
+    lumaCache.set(src,p); p.catch(()=>lumaCache.delete(src)); return p;
   }
   function tintedUrl(bag,color){
     const key=bag.image+'|'+color.id;
@@ -148,7 +149,9 @@
       const cr=cnt.getBoundingClientRect(), ir=imgEl.getBoundingClientRect();
       // ── Tune these to move annotations ─────────────────────────────
       // All values are fractions of the rendered image (0 = top/left, 1 = bottom/right)
-      const DIM = {
+      const box=b.dimBox;               // measured per bag (render-product-photos.py) when known
+      const DIM = box ? { leftX:box.left, leftTop:box.top, leftBot:box.bottom,
+                          botY:Math.min(0.985,box.bottom+0.01), botLeft:box.left, botRight:box.right } : {
         // left bracket: spans bag body height (below strap attachment → bottom of bag)
         leftX:   0.03,   // offset from left edge of image
         leftTop: 0.62,   // top of bag body (just below strap attachment)

@@ -5,3 +5,4 @@ node_modules/
 logs/
 *.pdf
 .playwright-mcp/
+*.blend1
