@@ -372,10 +372,11 @@ def hang_warp(co, W, H, D, kind, seed):
     if z < 0.03:                                    # base sags under its own weight
         r2 = min(1.0, (x / a) ** 2 + (y / b) ** 2)
         z -= 0.008 * (1 - r2) * (1 - max(0.0, z) / 0.03)
-    n = noise.noise(Vector((x * 7 + seed, y * 7, z * 7)))   # handmade unevenness
+    n = noise.noise(Vector((x * 7 + seed, y * 7, z * 7))) + 0.45 * noise.noise(Vector((x * 19, y * 19 + seed, z * 19)))
     rl = math.hypot(x, y) or 1.0
-    x += 0.0035 * n * x / rl
-    y += 0.0035 * n * y / rl
+    x += 0.0050 * n * x / rl                          # handmade unevenness: lumpy, not machined
+    y += 0.0050 * n * y / rl
+    z += 0.0025 * noise.noise(Vector((x * 11, seed, y * 11))) * t   # a wavy rim, not a ruler line
     return (x, y, z)
 
 
@@ -469,6 +470,9 @@ def build_bucket(bid, W, H, D, x, cy, yarn, label, c, seed=0.0, col='#2B3157'):
     hand = [core] + braid
     warp_objects([body, lab, st], W, H, D, 'bucket', seed)
     warp_objects(hand, W, H, D, 'bucket', seed, below=H + 0.01)
+    add_fuzz(st, yarn, seed=int(seed * 10) + 1)
+    for o in braid:
+        add_fuzz(o, yarn, count=14000, seed=int(seed * 10) + 2)
     apex = max(v.co.z for o in hand for v in o.data.vertices)
     _peak(hand, H, apex)
     apex_top = max(v.co.z for o in hand for v in o.data.vertices) - 0.004   # braid squashes onto the hook
@@ -518,6 +522,9 @@ def build_crossbody(bid, W, H, D, x, cy, yarn, label, c, drop=0.38, seed=0.0, co
     lab.data.materials.append(label)
     warp_objects([body, lab, st], W, H, D, 'crossbody', seed)
     warp_objects(strap, W, H, D, 'crossbody', seed, below=H + 0.01)
+    add_fuzz(st, yarn, count=75000, seed=int(seed * 10) + 1)
+    for o in chain:
+        add_fuzz(o, yarn, count=9000, seed=int(seed * 10) + 2)
     apex_top = max(v.co.z for o in strap for v in o.data.vertices) - 0.003
     return place([body, st, lab] + strap, x, cy, hook_contact_z() - apex_top, c)
 
@@ -609,17 +616,29 @@ class Shell:
         return p, t, up, n
 
 
-def _capsule(bm, uvl, rnd, path, side, depth, ra, rd, value, nr=10, taper=0.55):
-    """jersey lump along a short path; side/depth = per-point unit vectors (cross-section axes)"""
+def _capsule(bm, uvl, rnd, path, side, depth, ra, rd, value, nr=14, taper=0.55, groove=0.22, twist=None, seed=0.0,
+             start_width=None):
+    """jersey lump along a short path; side/depth = per-point unit vectors (cross-section axes).
+    T-shirt yarn is a strip of jersey curled into a tube: the section is a slightly flattened
+    oval with a GROOVE where the two edges meet, and that seam spirals along the strand
+    (twist). Thickness wanders a little along the length — no two loops are the same."""
     rings = []
     m = len(path)
+    g0 = (math.sin(seed * 12.9898) * 43758.5453) % (2 * math.pi)        # where the seam sits
+    tw = twist if twist is not None else 0.9 * math.sin(seed * 7.13)    # how much it spirals
     for j, p in enumerate(path):
         s = j / (m - 1)
         k = (taper + (1 - taper) * math.sin(math.pi * s)) ** 0.6   # tapered, tucked ends
+        k *= 1 + 0.07 * math.sin(s * 5.3 + seed * 3.1) + 0.04 * math.sin(s * 11.7 + seed)
+        side_k = k
+        if start_width is not None:                         # pinched where the loop leaves the fabric
+            side_k += (start_width - k) * max(0.0, 1 - 2 * s) ** 2
         ring = []
         for i in range(nr):
             ph = 2 * math.pi * i / nr
-            ring.append(bm.verts.new(p + side[j] * (ra * k * math.cos(ph)) + depth[j] * (rd * k * math.sin(ph))))
+            d = (ph - g0 - tw * s + math.pi) % (2 * math.pi) - math.pi
+            r = 1 - groove * math.exp(-(d / 0.34) ** 2)                  # the curled seam
+            ring.append(bm.verts.new(p + side[j] * (ra * side_k * r * math.cos(ph)) + depth[j] * (rd * k * r * math.sin(ph))))
         rings.append(ring)
     faces = []
     for j in range(m - 1):
@@ -661,34 +680,44 @@ def build_stitches(name, ns, c, seed, w=STITCH_W, h=STITCH_H):
     hh = sh.L[-1] / rows
     n = max(12, round(sh.per * 0.96 / w))
     lean = 0.47                                    # rows sit half a stitch over (brickwork)
+    # stitch tension wanders smoothly over 2–4 neighbours (hand-crochet rhythm), not per stitch
+    nstep = 0.35
+    nrad = n * nstep / math.tau                    # sample on a circle so the round's join is seamless
     for k in range(rows):
         u = (k + 0.5) * hh
         for i in range(n):
-            frac = (i + k * lean + rng.uniform(-0.07, 0.07)) / n
-            th = sh.theta_at(frac)
-            p, t, up, nn = sh.frame(th, u + rng.uniform(-0.0015, 0.0015))
+            frac = (i + k * lean) / n
+            ang = math.tau * frac
+            smp = Vector((nrad * math.cos(ang), nrad * math.sin(ang), seed * 0.37 + k * nstep))
+            wn = noise.noise(smp)                                         # -1..1, correlated
+            dh = 0.0007 * noise.noise(smp + Vector((0, 0, 17)))           # ± 0.7 mm row height
+            th = sh.theta_at(frac + (0.07 * wn + rng.uniform(-0.03, 0.03)) / n)
+            p, t, up, nn = sh.frame(th, u + dh)
             s, _ = sh.su(u)
-            ww = w * s * (1 + rng.uniform(-0.06, 0.06))
-            ra, rd = LEG_RA * (1 + rng.uniform(-0.07, 0.07)), LEG_RD * (1 + rng.uniform(-0.08, 0.08))
+            ww = w * s * (1 + 0.08 * wn)
             val = rng.uniform(0.0, 1.0)
-            # knob: the plump loop on top of the stitch (what you see most of)
+            # knob: the plump loop on top of the stitch (what you see most of); leans 15–25°
             kc = p + up * (0.16 * hh) + t * (rng.uniform(-0.03, 0.03) * ww)
-            tl = rng.uniform(-0.12, 0.12)
+            tl = math.radians(20 + 5 * noise.noise(smp + Vector((0, 0, 31))))
             kd = (t * math.cos(tl) + up * math.sin(tl)).normalized()
-            kr = 0.0046 * (1 + rng.uniform(-0.08, 0.08))
-            # a loop of flat yarn: comes out of the fabric, arcs forward, dives back in
-            path = [kc + kd * (0.86 * ww * (j / 9 - 0.5)) + nn * (kr * (-0.55 + 1.30 * math.sin(math.pi * j / 9) ** 0.7))
+            ks = kd.cross(nn).normalized()
+            if ks.dot(up) < 0:
+                ks = -ks
+            kr = 0.0040 * (1 + 0.06 * wn)                 # ribbon curled into a soft tube: rounder than flat
+            path = [kc + kd * (0.84 * ww * (j / 9 - 0.5)) + nn * (kr * (-0.55 + 1.30 * math.sin(math.pi * j / 9) ** 0.7))
                     for j in range(10)]
-            _capsule(bm, uvl, rnd, path, [up] * 10, [nn] * 10, 0.42 * hh * (1 + rng.uniform(-0.06, 0.06)), kr, val, taper=0.7)
-            # leg: slants down-left under the knob to the row below
+            _capsule(bm, uvl, rnd, path, [ks] * 10, [nn] * 10, 0.50 * hh * (1 + 0.06 * wn), kr, val, taper=0.75,
+                     groove=0.32, twist=rng.uniform(-1.2, 1.2), seed=rng.uniform(0, 100), start_width=0.70)
+            # leg: slants down-left under the knob and tucks into the row below
             if k == 0:
                 continue
             top = p + t * (0.02 * ww) - up * (0.05 * hh)
-            bot = p - t * (0.34 * ww) - up * (0.66 * hh)
+            bot = p - t * (0.36 * ww) - up * (0.66 * hh + 0.0025) - nn * 0.001
             dv = (top - bot).normalized()
             sd = dv.cross(nn).normalized()
             path = [bot.lerp(top, j / 7) + nn * (0.0036 * 0.35 + 0.0012 * math.sin(math.pi * j / 7)) for j in range(8)]
-            _capsule(bm, uvl, rnd, path, [sd] * 8, [nn] * 8, 0.0040, 0.0034, val, taper=0.7)
+            _capsule(bm, uvl, rnd, path, [sd] * 8, [nn] * 8, 0.0044 * (1 + 0.06 * wn), 0.0028, val, taper=0.7,
+                     groove=0.3, seed=rng.uniform(0, 100))
     # rim: the tops of the last round lie over the rolled edge as a chain of plump loops
     HH, RIM = ns['HH'], ns['RIM_R']
     st = ns['s_wall'](HH)
@@ -706,7 +735,8 @@ def build_stitches(name, ns, c, seed, w=STITCH_W, h=STITCH_H):
         dirv = (t * math.cos(tilt) + upv * math.sin(tilt) * 0.35).normalized()
         L = w * st * 0.62
         path = [ctr + dirv * (L * (j / 7 - 0.5)) for j in range(8)]
-        _capsule(bm, uvl, rnd, path, [radial] * 8, [upv] * 8, 0.0058, 0.0050, rng.uniform(0, 1))
+        _capsule(bm, uvl, rnd, path, [radial] * 8, [upv] * 8, 0.0058 * (1 + rng.uniform(-0.1, 0.1)), 0.0050, rng.uniform(0, 1),
+                 seed=rng.uniform(0, 100))
     return _finish(name, bm, c)
 
 
@@ -751,15 +781,18 @@ def braid_along(name, pts, plane_n, c, seed, pitch=0.0125, L=0.020, ra=0.0052, r
                 path.append(ctr + dirv * (L * (f - 0.5)) + Nn * (lift + bulge))
                 side.append(dirv.cross(Nn).normalized())
                 depth.append(Nn)
-            _capsule(bm, uvl, rnd, path, side, depth, ra * (1 + rng.uniform(-0.06, 0.06)), rd, rng.uniform(0, 1), taper=taper)
+            _capsule(bm, uvl, rnd, path, side, depth, ra * (1 + rng.uniform(-0.10, 0.10)), rd, rng.uniform(0, 1), taper=taper,
+                     seed=rng.uniform(0, 100))
         s += pitch * (1 + rng.uniform(-0.05, 0.05))
         k += 1
     return _finish(name, bm, c)
 
 
 def mat_jersey(name, hexcol):
-    """T-shirt yarn: smooth matte jersey with a soft sheen, knit ribs along the strand,
-    a little dye/handling variation per stitch (the 'rnd' attribute)"""
+    """T-shirt yarn: cotton jersey knit curled into a strand.
+    - colour: dye lot × per-stitch variation ('rnd') × a slow drift ALONG the strand
+    - knit:   the jersey's own little V columns (~1.2 mm) as bump — visible in close-ups
+    - light:  matte cotton with a soft sheen at grazing angles (no subsurface — see below)"""
     old = bpy.data.materials.get(name)
     if old:
         bpy.data.materials.remove(old)
@@ -767,51 +800,118 @@ def mat_jersey(name, hexcol):
     m.use_nodes = True
     N, Lk = m.node_tree.nodes, m.node_tree.links
     b = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
-    b.inputs['Roughness'].default_value = 0.78
-    for key, val in (('Sheen Weight', 0.22), ('Sheen Roughness', 0.40), ('Subsurface Weight', 0.04)):
+    b.inputs['Roughness'].default_value = 0.95
+    # no subsurface: on Metal it crashed the GPU on this much geometry (integrator_intersect_subsurface).
+    # Cotton jersey has almost no specular: low IOR level and a faint, very soft sheen — a broad
+    # highlight is what made the loops read as wax/plastic.
+    for key, val in (('Sheen Weight', 0.12), ('Sheen Roughness', 0.70), ('Specular IOR Level', 0.28)):
         if key in b.inputs:
             b.inputs[key].default_value = val
-    at = N.new('ShaderNodeAttribute')
-    at.attribute_name = 'rnd'
-    mr = N.new('ShaderNodeMapRange')
-    mr.inputs['To Min'].default_value = 0.90
-    mr.inputs['To Max'].default_value = 1.07
+
+    def node(t, **kw):
+        n = N.new(t)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+
+    def math_(op, a, bb=None, v1=None):
+        n = node('ShaderNodeMath', operation=op)
+        (Lk.new(a, n.inputs[0]) if not isinstance(a, (int, float)) else n.inputs[0].__setattr__('default_value', a))
+        if bb is not None:
+            (Lk.new(bb, n.inputs[1]) if not isinstance(bb, (int, float)) else n.inputs[1].__setattr__('default_value', bb))
+        return n.outputs[0]
+
+    uv = node('ShaderNodeUVMap')
+    sep = node('ShaderNodeSeparateXYZ')
+    Lk.new(uv.outputs['UV'], sep.inputs['Vector'])
+    U, V = sep.outputs['X'], sep.outputs['Y']           # U around the strand, V along it
+
+    # colour
+    at = node('ShaderNodeAttribute', attribute_name='rnd')
+    mr = node('ShaderNodeMapRange')
+    mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = 0.96, 1.04
     Lk.new(at.outputs['Fac'], mr.inputs['Value'])
-    tc = N.new('ShaderNodeTexCoord')
-    nz = N.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value = 6.0
+    tc = node('ShaderNodeTexCoord')
+    nz = node('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value = 5.0
     Lk.new(tc.outputs['Object'], nz.inputs['Vector'])
-    mr2 = N.new('ShaderNodeMapRange')
-    mr2.inputs['To Min'].default_value = 0.94
-    mr2.inputs['To Max'].default_value = 1.05
+    mr2 = node('ShaderNodeMapRange')
+    mr2.inputs['To Min'].default_value, mr2.inputs['To Max'].default_value = 0.93, 1.06
     Lk.new(nz.outputs['Fac'], mr2.inputs['Value'])
-    mul = N.new('ShaderNodeMath')
-    mul.operation = 'MULTIPLY'
-    Lk.new(mr.outputs['Result'], mul.inputs[0])
-    Lk.new(mr2.outputs['Result'], mul.inputs[1])
-    col = N.new('ShaderNodeMix')
-    col.data_type, col.blend_type = 'RGBA', 'MULTIPLY'
+    along = math_('MULTIPLY_ADD', math_('SINE', math_('MULTIPLY', V, 6.3)), 0.035)   # drift along the strand
+    along.node.inputs[2].default_value = 1.0
+    shade = math_('MULTIPLY', math_('MULTIPLY', mr.outputs['Result'], mr2.outputs['Result']), along)
+    col = node('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
     col.inputs['Factor'].default_value = 1.0
     col.inputs[6].default_value = hexlin(hexcol)
-    Lk.new(mul.outputs[0], col.inputs[7])
+    Lk.new(shade, col.inputs[7])
     Lk.new(col.outputs[2], b.inputs['Base Color'])
-    # jersey knit ribs run along the strand (UV v), a few around it (UV u)
-    uv = N.new('ShaderNodeUVMap')
-    sep = N.new('ShaderNodeSeparateXYZ')
-    Lk.new(uv.outputs['UV'], sep.inputs['Vector'])
-    wav = N.new('ShaderNodeMath')
-    wav.operation = 'SINE'
-    sc = N.new('ShaderNodeMath')
-    sc.operation = 'MULTIPLY'
-    sc.inputs[1].default_value = 2 * math.pi * 9
-    Lk.new(sep.outputs['X'], sc.inputs[0])
-    Lk.new(sc.outputs[0], wav.inputs[0])
-    bump = N.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.12
-    bump.inputs['Distance'].default_value = 0.0003
-    Lk.new(wav.outputs[0], bump.inputs['Height'])
+
+    # jersey knit: staggered raised cells around (≈24 per circumference) and along the strand
+    # (0.5 + 0.5·sinU·sinV), ~1 mm — at product size each cell is 2–4 px, so it survives the denoiser
+    su = math_('SINE', math_('MULTIPLY', U, 24.0 * 2 * math.pi))
+    sv = math_('SINE', math_('MULTIPLY', V, 15.0 * 2 * math.pi))
+    knit = math_('MULTIPLY_ADD', math_('MULTIPLY', su, sv), 0.5)
+    knit.node.inputs[2].default_value = 0.5
+    fine = node('ShaderNodeTexNoise')
+    fine.inputs['Scale'].default_value = 900.0                  # fibre-level grain
+    fine.inputs['Detail'].default_value = 2.0
+    Lk.new(tc.outputs['Object'], fine.inputs['Vector'])
+    height = math_('ADD', knit, math_('MULTIPLY', fine.outputs['Fac'], 0.3))
+    bump = node('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.6
+    bump.inputs['Distance'].default_value = 0.0002
+    Lk.new(height, bump.inputs['Height'])
     Lk.new(bump.outputs['Normal'], b.inputs['Normal'])
+    # the knit also shows in the colour (±4 % luminance), so it reads in shadow too
+    kc = node('ShaderNodeMapRange')
+    kc.inputs['To Min'].default_value, kc.inputs['To Max'].default_value = 0.96, 1.04
+    Lk.new(knit, kc.inputs['Value'])
+    kcol = node('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
+    kcol.inputs['Factor'].default_value = 1.0
+    Lk.new(col.outputs[2], kcol.inputs[6])
+    Lk.new(kc.outputs['Result'], kcol.inputs[7])
+    Lk.new(kcol.outputs[2], b.inputs['Base Color'])
+    # roughness wanders 0.90–0.98 with the same slow noise as the dye
+    rr = node('ShaderNodeMapRange')
+    rr.inputs['To Min'].default_value, rr.inputs['To Max'].default_value = 0.90, 0.98
+    Lk.new(nz.outputs['Fac'], rr.inputs['Value'])
+    Lk.new(rr.outputs['Result'], b.inputs['Roughness'])
     return m
+
+
+FUZZ = False    # particle-hair fuzz: ~1000× render time on Metal (10+ min vs 3 s per crop) for a
+                # barely visible gain at site sizes — keep off unless rendering a macro still
+
+
+def add_fuzz(obj, mat, count=90000, length=0.0011, seed=0):
+    """cotton fuzz: short stray fibres on the stitches — softens every silhouette edge, which is
+    exactly where hard CG outlines give renders away. Only when FUZZ is on (see above)."""
+    if not FUZZ:
+        return None
+    if mat.name not in [s.material.name for s in obj.material_slots if s.material]:
+        obj.data.materials.append(mat)
+    md = obj.modifiers.new('Fuzz', 'PARTICLE_SYSTEM')
+    ps = md.particle_system.settings
+    ps.type = 'HAIR'
+    ps.count = count
+    ps.hair_length = length
+    ps.use_advanced_hair = True
+    ps.emit_from = 'FACE'
+    ps.use_emit_random = True
+    ps.normal_factor = 0.9
+    ps.factor_random = 1.4                          # fibres stick out every which way
+    ps.brownian_factor = 0.0
+    ps.hair_step = 4
+    ps.render_step = 3
+    ps.display_step = 2
+    ps.child_type = 'NONE'
+    for attr, v in (('root_radius', 1.0), ('tip_radius', 0.15), ('radius_scale', 0.000018)):
+        if hasattr(ps, attr):
+            setattr(ps, attr, v)
+    ps.material_slot = mat.name
+    md.particle_system.seed = seed
+    return md
 
 
 def mat_gap(name, hexcol):
@@ -823,7 +923,7 @@ def mat_gap(name, hexcol):
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     r, g, bl, _ = hexlin(hexcol)
-    b.inputs['Base Color'].default_value = (r * 0.55, g * 0.55, bl * 0.55, 1)
+    b.inputs['Base Color'].default_value = (r * 0.38, g * 0.38, bl * 0.38, 1)
     b.inputs['Roughness'].default_value = 0.95
     return m
 

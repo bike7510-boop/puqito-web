@@ -5,6 +5,13 @@
    ========================================================================== */
 window.PUQITO = window.PUQITO || {};
 
+// Runtime assets live alongside js/ even when the host page is a Shoptet embed.
+PUQITO.assetUrl = (() => {
+  const src = document.currentScript?.src;
+  const base = src ? new URL('../', src) : document.baseURI;
+  return path => new URL(path, base).href;
+})();
+
 /* Products shown in the hero.
    - id    : stable product id (lowercase-slug). NEVER change it once live — saved carts
              reference bags by id, not by position or name.
@@ -48,10 +55,10 @@ PUQITO.bags = [
     id:   'mocha-crossbody',
     name: 'Mocha Crossbody',
     eur:  68,
-    image:'assets/bags/mocha.webp?v=2',
-    tint: 'assets/bags/mocha-grey.webp?v=2',
+    image:'assets/bags/mocha.webp?v=3',
+    tint: 'assets/bags/mocha-grey.webp?v=3',
     labelMask: 'assets/bags/mocha-label.png?v=1',   // where the woven label shows: the tint leaves it cream
-    dimBox:{ left:0.0137, right:0.9863, top:0.6553, bottom:0.9854 },
+    dimBox:{ left:0.0149, right:0.9851, top:0.655, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'Your everyday companion. Goes from morning coffee to evening plans without overthinking it. The warm mocha tone works with everything — and gets better with every wear.',
     dims: { S:'20 × 16 × 7 cm', M:'24 × 19 × 8 cm', L:'28 × 22 × 10 cm' },
@@ -66,10 +73,10 @@ PUQITO.bags = [
     id:   'red-crossbody',
     name: 'Red Crossbody',
     eur:  68,
-    image:'assets/bags/red.webp?v=2',
-    tint: 'assets/bags/red-grey.webp?v=2',
+    image:'assets/bags/red.webp?v=3',
+    tint: 'assets/bags/red-grey.webp?v=3',
     labelMask: 'assets/bags/red-label.png?v=1',   // where the woven label shows: the tint leaves it cream
-    dimBox:{ left:0.0141, right:0.9859, top:0.6325, bottom:0.9854 },
+    dimBox:{ left:0.0147, right:0.9853, top:0.6324, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'For days you want to be noticed — without trying too hard. The same crossbody silhouette, in a shade that makes the rest of the outfit irrelevant.',
     dims: { S:'20 × 16 × 7 cm', M:'24 × 19 × 8 cm', L:'28 × 22 × 10 cm' },
@@ -84,9 +91,9 @@ PUQITO.bags = [
     id:   'navy-bucket',
     name: 'Navy Bucket',
     eur:  78,
-    image:'assets/bags/navy.webp?v=2',
-    tint: 'assets/bags/navy-grey.webp?v=2',
-    dimBox:{ left:0.0141, right:0.9859, top:0.373, bottom:0.9854 },
+    image:'assets/bags/navy.webp?v=3',
+    tint: 'assets/bags/navy-grey.webp?v=3',
+    dimBox:{ left:0.0146, right:0.9854, top:0.3686, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'Deep, grounded, effortlessly put-together. Holds more than you expect and keeps its shape all day. A bag for people who know what they like.',
     dims: { S:'22 × 20 × 10 cm', M:'26 × 24 × 12 cm', L:'30 × 28 × 14 cm' },
@@ -101,9 +108,9 @@ PUQITO.bags = [
     id:   'denim-bucket',
     name: 'Denim Bucket',
     eur:  76,
-    image:'assets/bags/denim.webp?v=2',
-    tint: 'assets/bags/denim-grey.webp?v=2',
-    dimBox:{ left:0.0151, right:0.9849, top:0.3681, bottom:0.9854 },
+    image:'assets/bags/denim.webp?v=3',
+    tint: 'assets/bags/denim-grey.webp?v=3',
+    dimBox:{ left:0.0144, right:0.9856, top:0.3704, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
     desc: 'Soft denim tones, structured bucket silhouette. Relaxed enough for weekends, refined enough for everything else. The bag you reach for without thinking.',
     dims: { S:'22 × 20 × 10 cm', M:'26 × 24 × 12 cm', L:'30 × 28 × 14 cm' },

@@ -34,7 +34,7 @@ each variant has its own). For each bag in `PUQITO.bags`, map sizes — and any 
 - `'S'` / `'M'` / `'L'` keys apply **only to the original photo colour**.
 - A recoloured bag needs an exact `'<size>/<colour id>'` key (colour ids are in `PUQITO.colors`).
   There is deliberately no fallback to the plain size code, so a wrong colour is never shipped.
-- A cart line without a code blocks checkout and tells the customer which bag it is.
+- On the Shoptet storefront, a cart line without a code blocks the transfer and tells the customer which bag it is.
 - Set `PUQITO.shoptet.cartPath` to your cart page (`/kosik/` on CZ/SK stores, `/cart/` on EN).
 
 ### 3. Upload Files to Shoptet
@@ -50,14 +50,18 @@ Use FTP to upload to your Shoptet account:
 │  ├─ hero.js
 │  ├─ shop.js
 │  ├─ pages.js
+│  ├─ wardrobe.js
 │  ├─ cart.js
 │  └─ craft.js
 └─ assets/
    ├─ logo/
-   └─ bags/
+   ├─ bags/
+   ├─ hero/
+   └─ pages/
 ```
 
-**Important:** Images must be on your domain (not external hosting) for yarn recoloring to work.
+Keep the directory structure, including `assets/hero/wr-layers.json` and its images.
+Serve the assets from the store's own origin so the detail view can read image pixels for yarn recoloring.
 
 ### 4. Add CSS to Site Header
 Shoptet admin → Appearance & Content → Editor → HTML Code → Header:
@@ -66,44 +70,40 @@ Shoptet admin → Appearance & Content → Editor → HTML Code → Header:
 <link rel="stylesheet" href="/user/documents/puqito/css/style.css">
 ```
 
-The header is **site-wide**, so `style.css` is scoped: every rule starts with `#puqito`
-and only matches inside the Puqito block. Theme pages (product, cart, checkout) are not
-affected, and a reset (`all: revert`) keeps most theme rules out of the Puqito block.
+The header is **site-wide**, so `style.css` scopes the block styles to `#puqito`.
+A reset (`all: revert`) keeps most theme rules out of the Puqito block.
 Theme rules that use ids or `!important` can still leak in — check the homepage after
 switching themes.
 
 ### 5. Embed Hero on Homepage
-Create an HTML block on your Shoptet homepage. Copy the following and insert into a custom block:
+In Appearance & Content → Store Homepage, open the editor's HTML source view and paste
+the complete block from `index.html`, from `<div id="puqito">` through
+`</div><!-- /#puqito -->`. The wardrobe buttons and both hero CTAs depend on this markup.
+[Shoptet homepage editor](https://podpora.shoptet.cz/titulni-strana-obchodu/)
 
-Everything **must** sit inside one `<div id="puqito">` wrapper (copy it from `index.html`,
-from `<div id="puqito">` to `</div><!-- /#puqito -->`); without it nothing is styled.
+In the copied markup, replace every image URL starting with `assets/` with
+`/user/documents/puqito/assets/`. Apply this to each `src` and every URL in each `srcset`,
+including the logo, wardrobe still, Story photo and Craft photo. Keep the query strings and
+width descriptors.
 
-```html
-<div id="puqito">
-<div id="topbar"><!-- topbar content --></div>
-<div id="navbar"><!-- navbar content --></div>
-<div id="hero"><!-- hero section --></div>
-<div id="shop"><!-- shop overlay --></div>
-<div id="story"><!-- our story overlay --></div>
-<div id="pg-help"><!-- help overlay --></div>
-<div id="pg-detail"><!-- product detail overlay --></div>
-</div><!-- /#puqito -->
-<!-- Update image paths: assets/bags/*.webp → /user/documents/puqito/assets/bags/*.webp -->
-```
-
-**Note:** Shoptet's HTML block editor has a ~8192 character limit, so CSS/JS are loaded externally (see step 4).
+The JavaScript URLs use the same upload base. `PUQITO.assetUrl()` resolves the product photos,
+tint images, label masks, and wardrobe manifest and layers from the directory above
+`js/config.js`. Keep the `assets/…` paths in the catalog and manifest relative to that directory.
 
 ### 6. Add Scripts to Footer
-Shoptet admin → Appearance & Content → Editor → HTML Code → Footer:
+In Appearance & Content → Editor → HTML Code → Footer, add these scripts in order.
+`wardrobe.js` uses the product detail and page router to wire the bag buttons and hero CTAs.
+Shoptet limits this footer field to 8,192 characters, so link to the uploaded scripts.
+[Shoptet HTML code fields](https://podpora.shoptet.cz/html-kody/)
 
 ```html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js" integrity="sha384-9oZ4NtPN/IdabMfsgMnEAm+FTH+xpnGN/C33Kz3OdcRyh9aaO2N6PuIONCebF1jh" crossorigin="anonymous"></script>
 <script src="/user/documents/puqito/js/config.js"></script>
 <script src="/user/documents/puqito/js/i18n.js"></script>
 <script src="/user/documents/puqito/js/a11y.js"></script>
 <script src="/user/documents/puqito/js/hero.js"></script>
 <script src="/user/documents/puqito/js/shop.js"></script>
 <script src="/user/documents/puqito/js/pages.js"></script>
+<script src="/user/documents/puqito/js/wardrobe.js"></script>
 <script src="/user/documents/puqito/js/cart.js"></script>
 <script src="/user/documents/puqito/js/craft.js"></script>
 ```
@@ -124,15 +124,15 @@ The Puqito blocks run on the Shoptet storefront itself, so checkout uses Shoptet
    none, nothing is sent and the drawer lists the bags that can't be ordered yet.
 2. Lines are added **one at a time** with `shoptet.cartShared.addToCart({ productCode, amount }, true)`,
    waiting for Shoptet's `ShoptetCartAddCartItem` (success) or `ShoptetCartAddCartItemFailed` event
-   (8 s timeout = failure).
-3. Every line Shoptet accepted is removed from the Puqito cart, so a retry never doubles an item.
+   (8 s timeout = failure). Quantity and remove controls are disabled during the transfer.
+3. Each accepted quantity is deducted from the Puqito cart so a retry starts with the remaining items.
 4. If all lines were added, the customer is sent to `PUQITO.shoptet.cartPath`; otherwise the drawer
    shows an error and keeps the remaining lines.
 5. Shoptet handles prices, shipping, payment and order confirmation. **Shoptet's price is binding** —
    keep `eur` in `config.js` in sync with the Shoptet price list.
 
-Outside the Shoptet storefront (local preview) there is no `shoptet` object: checkout shows a message
-and opens `storeUrl` in a new tab, keeping the Puqito cart.
+When the Shoptet cart API is unavailable, checkout opens the configured `storeUrl` in a new
+tab and keeps the Puqito cart. This flow works without variant codes.
 
 ## Testing Locally
 
@@ -149,8 +149,8 @@ right variant and amount.
 ## Troubleshooting
 
 ### Images not loading
-- Check FTP upload path: `/user/documents/puqito/assets/bags/*.webp` (plus the `.png` masters, used for og:image)
-- Verify image URLs in HTML blocks match the upload path
+- Check that `/user/documents/puqito/assets/` contains the uploaded `bags/`, `hero/`, `logo/` and `pages/` directories
+- Verify image URLs in the homepage block and the wardrobe layer requests match the upload path
 - Shoptet must host images for yarn recoloring (getImageData CORS requirement)
 
 ### Yarn recoloring not working
@@ -173,7 +173,7 @@ right variant and amount.
 - [ ] Upload CSS/JS/assets via FTP to `/user/documents/puqito/`
 - [ ] Add stylesheet link to Shoptet header
 - [ ] Embed HTML block on homepage (update image paths)
-- [ ] Add PixiJS CDN and JS scripts to Shoptet footer
+- [ ] Add JS scripts to Shoptet footer, with `wardrobe.js` after `pages.js`
 - [ ] Test locally with `python3 -m http.server 8080`
 - [ ] Test checkout flow with a real Shoptet order
 - [ ] Verify cart persists across page reloads

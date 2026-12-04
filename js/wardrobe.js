@@ -20,14 +20,20 @@
        l/r/t/b  hook + bag (the clickable area)
        bodyT    top of the bag body (where the tag hangs) */
   const SPOTS = {
-    'mocha-crossbody': { l: 17.54, r: 29.30, t: 31.3, b: 87.79, bodyT: 69.90 },
-    'red-crossbody':   { l: 35.85, r: 48.38, t: 31.3, b: 85.84, bodyT: 67.59 },
-    'navy-bucket':     { l: 52.03, r: 65.20, t: 31.3, b: 71.95, bodyT: 49.49 },
-    'denim-bucket':    { l: 69.72, r: 82.43, t: 31.3, b: 72.76, bodyT: 49.45 },
+    'mocha-crossbody': { l: 17.59, r: 29.11, t: 31.3, b: 87.85, bodyT: 69.83 },
+    'red-crossbody':   { l: 35.83, r: 48.24, t: 31.3, b: 85.98, bodyT: 67.63 },
+    'navy-bucket':     { l: 52.12, r: 65.19, t: 31.3, b: 71.88, bodyT: 49.39 },
+    'denim-bucket':    { l: 69.75, r: 82.49, t: 31.3, b: 72.86, bodyT: 49.48 },
   };
 
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => !!(RM && RM.matches);
+  let pendingOpen;
+  const cancelOpen = () => clearTimeout(pendingOpen);
+  // An overlay or history navigation takes precedence over a delayed bag click.
+  document.addEventListener('overlay-changed', cancelOpen);
+  window.addEventListener('popstate', cancelOpen);
+  window.addEventListener('hashchange', cancelOpen);
   const items = [];
   P.bags.forEach((bag, i) => {
     const s = SPOTS[P.bagId(bag)];
@@ -46,8 +52,9 @@
     const open = () => { if (typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(i); };
     // pick: the bag swings and turns on its hook, the detail opens as it moves
     btn.addEventListener('click', e => {
+      cancelOpen();
       if (!push(item, sideOf(btn, e), 26, 62)) return open();
-      setTimeout(open, 420);
+      pendingOpen = setTimeout(open, 420);
     });
     // brushing past a bag pushes it the way the pointer moves
     btn.addEventListener('pointermove', e => {
@@ -82,13 +89,14 @@
   let L = null, loading = false, canvas = null, ctx = null, plateImg = null;
   const RAD = Math.PI / 180;
 
-  const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = P.assetUrl(src); });
   const off = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
   function ensure() {
-    if (L || loading || still() || !FINE) return;
+    // Hover and focus use the same gate as the idle preload for optional layers.
+    if (L || loading || still() || !FINE || navigator.connection?.saveData) return;
     loading = true;
-    fetch('assets/hero/wr-layers.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(meta => {
+    fetch(P.assetUrl('assets/hero/wr-layers.json'), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(meta => {
       const list = items.filter(it => meta.bags[P.bagId(it.bag)]);
       return Promise.all([loadImg(meta.plate.src)].concat(list.map(it => {
         const m = meta.bags[P.bagId(it.bag)];
@@ -124,7 +132,7 @@
      (not on Save-Data / reduced motion — ensure() checks that). */
   const FINE = !window.matchMedia || matchMedia('(hover: hover) and (pointer: fine)').matches;
   const warm = () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(ensure, { timeout: 4000 });
-  if (FINE && !(navigator.connection && navigator.connection.saveData)) {
+  if (FINE) {
     if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
   }
 

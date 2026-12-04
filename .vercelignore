@@ -1,0 +1,19 @@
+# Only the site itself goes to Vercel previews.
+# Sources, prototypes and the stand-in photos of another brand never get published.
+.claude/
+.playwright-mcp/
+docs/
+scripts/
+assets/3d/
+mockup-wardrobe.html
+assets/bags/Navy_45.jpg
+assets/bags/Navy_78.jpg
+assets/bags/navy-45.png
+assets/bags/gemini-prompt-*.txt
+assets/bags/*-grey.png
+*.blend
+*.blend1
+*.md
+logs/
+*.pdf
+*.log

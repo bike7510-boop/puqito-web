@@ -49,6 +49,12 @@ except Exception as e:                          # noqa: BLE001
 sc.render.engine = 'CYCLES'
 sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True
+# keep fine knit detail: denoise with albedo + normal guides, accurate prefilter
+try:
+    sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    sc.cycles.denoising_prefilter = 'ACCURATE'
+except (AttributeError, TypeError):
+    pass
 sc.render.film_transparent = True
 sc.render.use_border = False
 sc.render.resolution_percentage = 100
@@ -86,10 +92,26 @@ def area(name, loc, size, energy, color=(1, 1, 1)):
     return ob
 
 
+# real studio light: a CC0 HDRI (Poly Haven, studio_small_09) for the soft fill and believable
+# reflections — the area lights below only shape it. Film is transparent, so it's never seen.
 world = sc.world
-bg = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
-bg.inputs['Color'].default_value = (0.92, 0.89, 0.85, 1)
-bg.inputs["Strength"].default_value = 0.10
+WN, WL = world.node_tree.nodes, world.node_tree.links
+bg = next(n for n in WN if n.type == 'BACKGROUND')
+HDRI = os.path.join(os.environ.get('PUQITO_REPO', '/Users/andrejbetak/Documents/puqito/puqito-web'),
+                    'assets/3d/src/hdri/studio_small_09_2k.hdr')
+if os.path.exists(HDRI):
+    env = WN.new('ShaderNodeTexEnvironment')
+    env.image = bpy.data.images.load(HDRI, check_existing=True)
+    mp = WN.new('ShaderNodeMapping')
+    mp.inputs['Rotation'].default_value[2] = math.radians(110)
+    tc = WN.new('ShaderNodeTexCoord')
+    WL.new(tc.outputs['Generated'], mp.inputs['Vector'])
+    WL.new(mp.outputs['Vector'], env.inputs['Vector'])
+    WL.new(env.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = 0.4       # keep enough fill for shadows between the stitches
+else:
+    bg.inputs['Color'].default_value = (0.92, 0.89, 0.85, 1)
+    bg.inputs['Strength'].default_value = 0.10
 
 cam = bpy.data.objects.new('ProductCam', bpy.data.cameras.new('ProductCam'))
 sc.collection.objects.link(cam)
@@ -145,10 +167,13 @@ for bid in BAGS:
     for ob in studio:
         bpy.data.objects.remove(ob, do_unlink=True)
     studio.clear()
-    s = max(w, h)
-    k = area('Key', (c.x - 0.9 * s - 0.4, c.y - 1.3, c.z + 0.7 * s + 0.3), 1.4, 60, (1.0, 0.96, 0.9))
-    f = area('Fill', (c.x + 1.1, c.y - 1.2, c.z - 0.1), 1.8, 11, (0.92, 0.95, 1.0))
-    r = area('Rim', (c.x + 0.5, c.y + 1.1, c.z + 0.6), 0.9, 30, (1.0, 0.95, 0.88))
+    # Light from the side and above so the raised loops cast soft shadows across the next row.
+    key_run = 0.78                                # equal left and forward offsets give 45 degrees off camera
+    key_rise = math.hypot(key_run, key_run) * math.tan(math.radians(35))
+    key_energy = 30
+    k = area('Key', (c.x - key_run, c.y - key_run, c.z + key_rise), 1.4, key_energy, (1.0, 0.96, 0.9))
+    f = area('Fill', (c.x + 1.1, c.y - 1.2, c.z - 0.1), 1.8, 0.0, (0.92, 0.95, 1.0))
+    r = area('Rim', (c.x + 0.5, c.y + 1.1, c.z + 0.6), 0.9, key_energy / 4, (1.0, 0.95, 0.88))
     for ob in (k, f, r):
         ob.rotation_euler = (c - ob.location).to_track_quat('-Z', 'Y').to_euler()
 

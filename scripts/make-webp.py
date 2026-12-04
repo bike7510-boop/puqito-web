@@ -26,7 +26,7 @@ def targets():
     if len(sys.argv) > 1:
         return [Path(a) for a in sys.argv[1:]]
     src = (ROOT / 'js' / 'config.js').read_text(encoding='utf-8')
-    names = re.findall(r"image:\s*'assets/bags/([\w-]+)\.(?:png|webp)'", src)
+    names = re.findall(r"(?:image|tint):\s*'assets/bags/([\w-]+)\.(?:png|webp)(?:\?[^']*)?'", src)
     return [ROOT / 'assets' / 'bags' / f'{n}.png' for n in names]
 
 

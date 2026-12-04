@@ -4,33 +4,33 @@
   1152
  ],
  "plate": {
-  "src": "assets/hero/wr-plate.webp?v=b1a27c30",
-  "x": 248,
+  "src": "assets/hero/wr-plate.webp?v=387a3a2b",
+  "x": 250,
   "y": 349,
   "w": 1741,
   "h": 803
  },
  "bags": {
   "mocha-crossbody": {
-   "x": 248,
+   "x": 250,
    "y": 349,
-   "w": 672,
+   "w": 668,
    "h": 803,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-mocha-crossbody-bag.webp?v=71fd40ec",
-    "x": 346,
+    "src": "assets/hero/wr-mocha-crossbody-bag.webp?v=a744e492",
+    "x": 348,
     "y": 360,
-    "w": 261,
-    "h": 662
+    "w": 255,
+    "h": 663
    },
    "shade": {
-    "src": "assets/hero/wr-mocha-crossbody-shade.webp?v=825f4bb9",
-    "x": 248,
+    "src": "assets/hero/wr-mocha-crossbody-shade.webp?v=afe1df51",
+    "x": 250,
     "y": 349,
-    "w": 672,
+    "w": 668,
     "h": 803
    },
    "pivot": [
@@ -43,25 +43,25 @@
    ]
   },
   "red-crossbody": {
-   "x": 635,
+   "x": 636,
    "y": 349,
-   "w": 667,
+   "w": 664,
    "h": 803,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-red-crossbody-bag.webp?v=f60ee5d9",
-    "x": 732,
+    "src": "assets/hero/wr-red-crossbody-bag.webp?v=03545023",
+    "x": 733,
     "y": 360,
-    "w": 261,
-    "h": 640
+    "w": 257,
+    "h": 641
    },
    "shade": {
-    "src": "assets/hero/wr-red-crossbody-shade.webp?v=98a72394",
-    "x": 635,
+    "src": "assets/hero/wr-red-crossbody-shade.webp?v=ba0fa084",
+    "x": 636,
     "y": 349,
-    "w": 667,
+    "w": 664,
     "h": 803
    },
    "pivot": [
@@ -74,26 +74,26 @@
    ]
   },
   "navy-bucket": {
-   "x": 988,
+   "x": 989,
    "y": 349,
    "w": 638,
-   "h": 676,
+   "h": 674,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-navy-bucket-bag.webp?v=5f69d94c",
-    "x": 1064,
+    "src": "assets/hero/wr-navy-bucket-bag.webp?v=cbc7d963",
+    "x": 1065,
     "y": 360,
-    "w": 273,
-    "h": 476
+    "w": 271,
+    "h": 475
    },
    "shade": {
-    "src": "assets/hero/wr-navy-bucket-shade.webp?v=702437aa",
-    "x": 988,
+    "src": "assets/hero/wr-navy-bucket-shade.webp?v=bb3703de",
+    "x": 989,
     "y": 349,
     "w": 638,
-    "h": 676
+    "h": 674
    },
    "pivot": [
     1204.77,
@@ -105,25 +105,25 @@
    ]
   },
   "denim-bucket": {
-   "x": 1346,
+   "x": 1345,
    "y": 349,
-   "w": 643,
+   "w": 646,
    "h": 683,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-denim-bucket-bag.webp?v=f6193e70",
+    "src": "assets/hero/wr-denim-bucket-bag.webp?v=7e05d068",
     "x": 1421,
     "y": 360,
-    "w": 278,
-    "h": 486
+    "w": 279,
+    "h": 487
    },
    "shade": {
-    "src": "assets/hero/wr-denim-bucket-shade.webp?v=adecdb5f",
-    "x": 1346,
+    "src": "assets/hero/wr-denim-bucket-shade.webp?v=116ccdc6",
+    "x": 1345,
     "y": 349,
-    "w": 643,
+    "w": 646,
     "h": 683
    },
    "pivot": [

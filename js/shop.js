@@ -2,9 +2,11 @@
    Puqito — shop page
    ========================================================================== */
 (() => {
-  const BAGS    = window.PUQITO.bags;
+  if (!document.getElementById('puqito')) return;
+  const P = window.PUQITO;
+  const BAGS    = P.bags;
   const ROMAN   = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
-  const fmtPrice = window.PUQITO.fmtPrice;
+  const fmtPrice = P.fmtPrice;
   function t(){ const T=window.PUQITO.i18n, l=document.documentElement.lang==='cs'?'cz':document.documentElement.lang; return (T&&T[l])||T.en; }
 
   /* ── derive filter options from product names ── */
@@ -103,7 +105,7 @@
       const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
       const num = el('div', 'shop-card-num', ROMAN[bag._i] || String(bag._i + 1));
       const wrap = el('div', 'shop-card-img-wrap');
-      const img = el('img', 'shop-card-img'); img.src = bag.image; img.alt = ''; img.loading = 'lazy';
+      const img = el('img', 'shop-card-img'); img.src = P.assetUrl(bag.image); img.alt = ''; img.loading = 'lazy';
       wrap.appendChild(img);
       const body = el('div', 'shop-card-body');
       const row = el('div', 'shop-card-row');

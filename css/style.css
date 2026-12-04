@@ -93,8 +93,8 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 
 /* ---------- hero: the wardrobe (js/wardrobe.js) ----------
    The render is 16:9 and covers the hero like object-fit:cover. --fh is the rendered
-   frame height, so the copy and the bag buttons stay pinned to the picture (the wall
-   above the rail, the bags) at any window shape. Container units = #hero's own size. */
+   frame height, so the copy and bag buttons can align with the wall and bags.
+   Container units = #hero's own size. */
 #puqito #hero{flex:1 1 auto;position:relative;min-height:0;overflow:hidden;background:#D8CEC1;
   container-type:size;--fh:max(100cqh,56.25cqw)}
 #puqito .wr-scroll{position:absolute;inset:0;overflow:hidden}
@@ -104,9 +104,9 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 /* bags swinging on their hooks: live composite of the pre-rendered layers over the still (js/wardrobe.js) */
 #puqito .wr-live{position:absolute;display:block;z-index:0;pointer-events:none}
 
-/* copy on the wall above the rail (rail ≈ 31% of the frame height) */
+/* Keep the copy inside the hero when a wide cover crop cuts off the wall. */
 #puqito .wr-copy{position:absolute;left:50%;transform:translateX(-50%);z-index:3;text-align:center;
-  top:calc((100cqh - var(--fh)) / 2 + var(--fh) * .055);width:min(720px,92cqw);
+  top:max(12px,calc((100cqh - var(--fh)) / 2 + var(--fh) * .055));width:min(720px,92cqw);
   display:flex;flex-direction:column;align-items:center;gap:calc(var(--fh) * .011)}
 #puqito .wr-eyebrow{font-size:clamp(10px,calc(var(--fh) * .0125),12px);letter-spacing:.26em;text-transform:uppercase;color:#5a4736}   /* ≥5:1 on the sunlit wall (--ink-soft is 4.2) */
 #puqito .wr-title{font-family:"Cormorant Garamond",serif;font-weight:300;line-height:1.02;letter-spacing:-.01em;
@@ -534,7 +534,7 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   cursor:pointer;font-size:14px;color:var(--ink);
   display:grid;place-items:center;transition:.15s;
 }
-#puqito .cart-qty-btn:hover{border-color:var(--ink)}
+#puqito .cart-qty-btn:not(:disabled):hover{border-color:var(--ink)}
 #puqito .cart-qty{font-size:13px;color:var(--ink);min-width:18px;text-align:center}
 #puqito .cart-rm{
   width:26px;height:26px;border-radius:7px;
@@ -542,7 +542,8 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   cursor:pointer;font-size:16px;color:var(--muted);
   display:grid;place-items:center;transition:.15s;margin-left:2px;
 }
-#puqito .cart-rm:hover{background:var(--bg2);color:var(--ink)}
+#puqito .cart-rm:not(:disabled):hover{background:var(--bg2);color:var(--ink)}
+#puqito .cart-item-ctrl button:disabled{opacity:.5;cursor:not-allowed}
 
 /* footer */
 #puqito .cart-drawer-foot{

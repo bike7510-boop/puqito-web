@@ -7,6 +7,7 @@
    Reads products/palette from config.js and strings from i18n.js.
    ========================================================================== */
 (() => {
+  if (!document.getElementById('puqito')) return;   // Shoptet's footer also loads on pages without the embed
   const C = window.PUQITO;
   const A = C.a11y;
   const T = C.i18n, S = C.settings;
@@ -97,8 +98,8 @@
     const key=bag.image+'|'+color.id;
     if(tintCache.has(key)) return tintCache.get(key);
     // the woven label keeps its own colours: blend back the untinted photo where the mask says so
-    const label=bag.labelMask ? Promise.all([loadPixels(bag.labelMask), loadPixels(bag.image)]) : Promise.resolve(null);
-    const p=Promise.all([loadPixels(bag.tint||bag.image).then(lumaOf), label]).then(([{w,h,data},lab])=>new Promise((res,rej)=>{
+    const label=bag.labelMask ? Promise.all([loadPixels(C.assetUrl(bag.labelMask)), loadPixels(C.assetUrl(bag.image))]) : Promise.resolve(null);
+    const p=Promise.all([loadPixels(C.assetUrl(bag.tint||bag.image)).then(lumaOf), label]).then(([{w,h,data},lab])=>new Promise((res,rej)=>{
       const r=parseInt(color.hex.slice(1,3),16)/255, g=parseInt(color.hex.slice(3,5),16)/255, b=parseInt(color.hex.slice(5,7),16)/255;
       const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
       const out=x.createImageData(w,h), o=out.data;
@@ -117,9 +118,9 @@
   function showDetailImage(){
     const bag=BAGS[curBag], color=COLORS[colorSel], img=$('d-img'), token=++imgToken;
     img.alt=bag.name;
-    if(color.id==='orig' || !color.hex){ img.src=bag.image; return; }
+    if(color.id==='orig' || !color.hex){ img.src=C.assetUrl(bag.image); return; }
     tintedUrl(bag,color).then(url=>{ if(token===imgToken) img.src=url; })
-      .catch(()=>{ if(token===imgToken) img.src=bag.image; });   // no pixel access: show the real photo
+      .catch(()=>{ if(token===imgToken) img.src=C.assetUrl(bag.image); });   // no pixel access: show the real photo
   }
 
   /* ---------- detail meta ---------- */
@@ -189,14 +190,18 @@
   /* ---------- yarn swatches (detail page) ---------- */
   function setColor(i){
     colorSel=i;
-    document.querySelectorAll('#d-swatches .dsw').forEach((e,j)=>e.setAttribute('aria-checked',j===colorSel));
+    // Reopening a bag resets the selected swatch and its keyboard entry point together.
+    document.querySelectorAll('#d-swatches .dsw').forEach((e,j)=>{
+      e.setAttribute('aria-checked',j===colorSel);
+      e.tabIndex=j===colorSel?0:-1;
+    });
     showDetailImage(); syncMeta();
   }
   function buildSwatches(){ const wrap=$('d-swatches'); if(!wrap) return; wrap.innerHTML='';
     COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='dsw'; s.style.background=c.css||c.hex; s.title=C.tr(c,'name');
       s.setAttribute('role','radio'); s.setAttribute('tabindex', i===colorSel?'0':'-1'); s.setAttribute('aria-label',C.tr(c,'name'));
       s.setAttribute('aria-checked', i===colorSel);
-      s.addEventListener('click',()=>{ setColor(i); wrap.querySelectorAll('.dsw').forEach((e,j)=>e.setAttribute('tabindex',j===i?'0':'-1')); });
+      s.addEventListener('click',()=>setColor(i));
       wrap.appendChild(s); });
     wireRadioGroup('d-swatches','.dsw'); }
   /* swatch names follow the language */

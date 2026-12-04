@@ -2,6 +2,7 @@
    Puqito — page navigation (Shop, Our Story, Help)
    ========================================================================== */
 (() => {
+  if (!document.getElementById('puqito')) return;
   const A = window.PUQITO.a11y;
 
   /* every page is an overlay: nav + topbar stay usable, the hero behind goes inert */
@@ -80,6 +81,8 @@
     if (!want) return;                                       // not one of ours
     applying = true;
     try {
+      // The drawer sits above every route visually, so dismiss it before changing the stack.
+      if (typeof window._puqitoCloseCart === 'function') window._puqitoCloseCart();
       let idx = -1;
       if (want.bag) {
         idx = P.bags.findIndex(b => P.bagId(b) === want.bag);
