@@ -349,51 +349,52 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 #puqito .shop-card-made{font-size:11px;line-height:1.4;color:var(--muted);margin-top:auto;padding-top:4px}
 
 /* =====================================================================
-   Our Story page
+   Story and Craft editorial elements
    ===================================================================== */
+#puqito .editorial-cta,#puqito .editorial-link{
+  display:inline-flex;align-items:center;min-height:44px;
+  font-size:14px;line-height:1.4;
+  scroll-margin-top:64px;
+}
+#puqito .editorial-cta{
+  background:var(--brown);color:var(--paper);border:1px solid var(--brown);
+  border-radius:100px;padding:10px 24px;text-decoration:none;
+}
+#puqito .editorial-cta:hover{background:var(--hot-choc)}
+#puqito .editorial-link{
+  color:var(--ink);text-decoration:underline;text-underline-offset:.2em;
+}
+#puqito .editorial-link:hover{text-decoration-thickness:2px}
+#puqito .editorial-caption{margin-top:8px;font-size:12px;line-height:1.4;color:var(--muted)}
+
 #puqito .story-body{
   max-width:720px;margin:0 auto;
-  padding:56px 32px 80px;
+  padding:56px 32px 80px;display:grid;gap:24px;
 }
 #puqito .story-body h2{
   font-family:"Cormorant Garamond",serif;font-weight:400;
-  font-size:clamp(32px,5vw,56px);line-height:1.1;
-  color:var(--ink);margin-bottom:28px;
+  font-size:clamp(36px,5vw,56px);line-height:1.1;
+  color:var(--ink);margin-bottom:16px;
 }
 #puqito .story-body p{
-  font-size:14px;line-height:1.9;color:var(--ink-soft);
-  margin-bottom:20px;max-width:60ch;
+  font-size:16px;line-height:1.7;color:var(--ink-soft);
+  margin-bottom:20px;max-width:44ch;
 }
-#puqito .story-body .story-tag{
-  display:inline-block;
-  font-size:10px;letter-spacing:.26em;text-transform:uppercase;
-  color:var(--muted);border:1px solid var(--line);
-  border-radius:100px;padding:5px 14px;margin-bottom:32px;
+#puqito .story-fig img,#puqito .craft-fig img{
+  display:block;width:100%;height:auto;object-fit:cover;border-radius:14px;background:var(--bg2);
 }
-#puqito .story-values{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
-  margin-top:48px;
-}
-/* editorial picture (rendered from the wardrobe scene): under the heading on narrow screens,
-   a sticky column beside the text from 1000px */
-#puqito .story-fig{margin:0 0 32px;border-radius:14px;overflow:hidden;background:var(--bg2)}
-#puqito .story-fig img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+#puqito .story-fig img{aspect-ratio:4/5}
+#puqito .story-craft-link{justify-self:start}
 @media(min-width:1000px){
-  #puqito .story-body{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:72px;align-items:start}
-  #puqito .story-body>*{grid-column:1}
-  #puqito .story-body>.story-tag{justify-self:start}
-  #puqito .story-fig{grid-column:2;grid-row:1 / span 7;position:sticky;top:24px;margin:8px 0 0}
+  #puqito .story-body{
+    max-width:1160px;grid-template-columns:minmax(0,1fr) 400px;column-gap:72px;row-gap:12px;
+  }
+  #puqito .story-lead{align-self:center}
+  #puqito .story-craft-link{grid-column:2}
 }
-#puqito .story-val{
-  background:var(--paper);border-radius:12px;
-  padding:24px 20px;
+@media(max-width:600px){
+  #puqito .story-body{padding:32px 18px 60px}
 }
-#puqito .story-val-icon{font-size:24px;margin-bottom:12px}
-#puqito .story-val-title{
-  font-family:"Cormorant Garamond",serif;font-size:16px;font-weight:400;
-  color:var(--ink);margin-bottom:6px;
-}
-#puqito .story-val-text{font-size:12px;line-height:1.7;color:var(--muted)}
 
 /* =====================================================================
    Help / Contact page
@@ -651,7 +652,6 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   #puqito .shop-card-img-wrap{height:150px}
   #puqito .shop-card-body{padding:10px 12px 12px}
   #puqito .shop-card-row{flex-direction:column}
-  #puqito .story-values{grid-template-columns:1fr}
   #puqito .help-contact-cards{grid-template-columns:1fr}
   #puqito .shipping-cards{grid-template-columns:1fr}
   #puqito .legal-body{padding:32px 18px 60px}
@@ -688,43 +688,24 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 /* ==========================================================================
    Craft / Details page
    ========================================================================== */
-#puqito .craft-body{max-width:1100px;margin:0 auto;padding:60px 40px 80px}
-#puqito .craft-section{margin-bottom:64px}
-#puqito .craft-h{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(28px,3.5vw,44px);letter-spacing:.02em;color:var(--ink);margin-bottom:10px}
-#puqito .craft-intro{font-size:14px;line-height:1.8;color:var(--ink-soft);max-width:60ch;margin-bottom:32px}
-#puqito .craft-intro strong{color:var(--ink)}
-#puqito .craft-fig{margin:-8px 0 32px;border-radius:14px;overflow:hidden;background:var(--bg2)}
-#puqito .craft-fig img{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:50% 45%}
+#puqito .craft-body{max-width:1100px;width:100%;margin:0 auto;padding:48px 40px 80px}
+#puqito .craft-section{margin-bottom:32px}
+#puqito .craft-h{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:clamp(28px,3.5vw,44px);letter-spacing:.02em;color:var(--ink);margin-bottom:16px}
+#puqito .craft-intro{font-size:16px;line-height:1.7;color:var(--ink-soft);max-width:60ch;margin-bottom:20px}
+#puqito .craft-fig{margin-bottom:32px}
+#puqito .craft-fig img{aspect-ratio:16/7;object-position:50% 45%}
 @media(max-width:700px){#puqito .craft-fig img{aspect-ratio:4/3}}
 
-/* quality grid */
-#puqito .craft-quality-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-#puqito .craft-quality-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
-#puqito .craft-quality-card-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
-#puqito .craft-quality-card-desc{font-size:13px;line-height:1.7;color:var(--ink-soft)}
-
 /* stitch grid */
-#puqito .craft-stitch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
-#puqito .craft-stitch-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px 22px;display:flex;flex-direction:column;gap:12px}
+#puqito .craft-stitch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+#puqito .craft-stitch-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
 #puqito .craft-stitch-name{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:24px;color:var(--ink)}
-#puqito .craft-stitch-desc{font-size:12.5px;line-height:1.75;color:var(--ink-soft);flex:1}
-#puqito .craft-stitch-bags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-#puqito .craft-stitch-bag-tag{font-size:10px;letter-spacing:.06em;background:var(--bg2);border:1px solid var(--line);border-radius:100px;padding:3px 10px;color:var(--ink-soft)}
-#puqito .craft-stitch-no-bags{font-size:10px;color:var(--muted);font-style:italic}
-
-/* strap grid */
-#puqito .craft-strap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
-#puqito .craft-strap-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px 22px;display:flex;flex-direction:column;gap:10px}
-#puqito .craft-strap-name{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:24px;color:var(--ink)}
-#puqito .craft-strap-desc{font-size:12.5px;line-height:1.75;color:var(--ink-soft);flex:1}
-#puqito .craft-strap-variants{display:flex;gap:8px;margin-top:4px}
-#puqito .craft-strap-variant{font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-radius:100px;padding:4px 12px;border:1px solid var(--line)}
-#puqito .craft-strap-variant.shoulder{background:var(--bg2);color:var(--ink-soft)}
-#puqito .craft-strap-variant.crossbody{background:var(--brown);color:var(--paper)}
+#puqito .craft-stitch-desc{font-size:14px;line-height:1.6;color:var(--ink-soft)}
+#puqito .craft-stitch-bags{display:flex;flex-wrap:wrap;column-gap:16px;list-style:none;margin-top:auto}
 
 @media(max-width:600px){
-  #puqito .craft-body{padding:40px 18px 60px}
-  #puqito .craft-quality-grid,#puqito .craft-stitch-grid,#puqito .craft-strap-grid{grid-template-columns:1fr}
+  #puqito .craft-body{padding:32px 18px 60px}
+  #puqito .craft-stitch-grid{grid-template-columns:1fr;gap:12px}
 }
 
 /* ---------- localStorage notice ---------- */

@@ -1,65 +1,54 @@
 /* ==========================================================================
-   Puqito — Craft / Details page renderer
+   Puqito — Craft page renderer
    ========================================================================== */
 (() => {
-  const Y = window.PUQITO.yarn;
-  const STITCHES = window.PUQITO.stitches;
-  const STRAPS   = window.PUQITO.straps;
-  function t(){ const T=window.PUQITO.i18n, l=document.documentElement.lang==='cs'?'cz':document.documentElement.lang; return (T&&T[l])||T.en; }
+  const P = window.PUQITO;
+  const grid = document.getElementById('craft-stitch-grid');
+  if (!grid) return;
 
-  function render(){
-    const T = t();
-    const tr = window.PUQITO.tr;
+  // hidden until confirmed by owner, see docs/strategy/2026-12-05-story-and-craft.md
+  // Material properties and strap styles are retained in the catalogue data.
 
-    /* ── Yarn quality cards ── */
-    const qGrid = document.getElementById('craft-quality-grid');
-    if (qGrid) {
-      qGrid.innerHTML = '';
-      Y.quality.forEach(q => {
-        const card = document.createElement('div');
-        card.className = 'craft-quality-card';
-        card.innerHTML =
-          '<div class="craft-quality-card-label">' + tr(q, 'label') + '</div>' +
-          '<div class="craft-quality-card-desc">'  + tr(q, 'desc')  + '</div>';
-        qGrid.appendChild(card);
+  function render() {
+    const strings = P.i18n[P.lang()] || P.i18n.en;
+    grid.replaceChildren();
+
+    P.stitches.forEach(stitch => {
+      const bags = P.bags.filter(bag => bag.stitching === stitch.name);
+      if (!bags.length) return;
+
+      const card = document.createElement('div');
+      card.className = 'craft-stitch-card';
+
+      const name = document.createElement('h3');
+      name.className = 'craft-stitch-name';
+      name.textContent = P.tr(stitch, 'name');
+      card.append(name);
+
+      const description = strings['craftStitch_' + stitch.id];
+      if (description) {
+        const paragraph = document.createElement('p');
+        paragraph.className = 'craft-stitch-desc';
+        paragraph.textContent = description;
+        card.append(paragraph);
+      }
+
+      const links = document.createElement('ul');
+      links.className = 'craft-stitch-bags';
+      bags.forEach(bag => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'editorial-link';
+        link.href = '#bag/' + P.bagId(bag);
+        link.dataset.routeLink = '';
+        link.lang = 'en';
+        link.textContent = bag.name;
+        item.append(link);
+        links.append(item);
       });
-    }
-
-    /* ── Stitch pattern cards ── */
-    const sGrid = document.getElementById('craft-stitch-grid');
-    if (sGrid) {
-      sGrid.innerHTML = '';
-      STITCHES.forEach(s => {
-        const card = document.createElement('div');
-        card.className = 'craft-stitch-card';
-        const bagsHtml = s.bags.length
-          ? s.bags.map(b => '<span class="craft-stitch-bag-tag">' + b + '</span>').join('')
-          : '<span class="craft-stitch-no-bags">' + T.craftNoBags + '</span>';
-        card.innerHTML =
-          '<div class="craft-stitch-name">' + tr(s, 'name') + '</div>' +
-          '<div class="craft-stitch-desc">'  + tr(s, 'desc')  + '</div>' +
-          '<div class="craft-stitch-bags">'  + bagsHtml + '</div>';
-        sGrid.appendChild(card);
-      });
-    }
-
-    /* ── Strap cards ── */
-    const rGrid = document.getElementById('craft-strap-grid');
-    if (rGrid) {
-      rGrid.innerHTML = '';
-      STRAPS.forEach(r => {
-        const card = document.createElement('div');
-        card.className = 'craft-strap-card';
-        const variantsHtml = r.variants.map(v =>
-          '<span class="craft-strap-variant ' + v + '">' + (v === 'crossbody' ? T.craftCrossbody : T.craftShoulder) + '</span>'
-        ).join('');
-        card.innerHTML =
-          '<div class="craft-strap-name">' + tr(r, 'name') + '</div>' +
-          '<div class="craft-strap-desc">'  + tr(r, 'desc')  + '</div>' +
-          '<div class="craft-strap-variants">' + variantsHtml + '</div>';
-        rGrid.appendChild(card);
-      });
-    }
+      card.append(links);
+      grid.append(card);
+    });
   }
 
   render();

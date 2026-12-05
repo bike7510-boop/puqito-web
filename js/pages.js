@@ -16,7 +16,7 @@
   });
 
   /* ── open / close ── */
-  function open(id) {
+  function open(id, returnLink) {
     closeMobile(false);
     // close any other open page first (no focus bounce — the new page takes focus)
     document.querySelectorAll('.pg.show').forEach(el => {
@@ -32,6 +32,13 @@
       if (id === 'shop' && typeof window._shopRender === 'function') window._shopRender();
       el.classList.add('show');
       A.opened(el, () => router.close());
+      if (returnLink) {
+        const link = [...el.querySelectorAll('a[data-route-link]')].find(a => a.hash === returnLink);
+        if (link) {
+          A.focus(link);
+          link.scrollIntoView({ block: 'nearest' });
+        }
+      }
     }
   }
 
@@ -51,9 +58,8 @@
      #bag/<bagId>                                                 product detail over the hero
      #shop/<bagId>                                                product detail over the shop
      The URL is the source of truth: Back/Forward and typed URLs are applied by apply();
-     opening something from the UI records a history entry with sync(); closing from the
-     UI (Back buttons, Escape) goes history.back() when the previous entry is exactly the
-     view underneath, so the browser history never fills up with dead entries.
+     UI navigation records a history entry; Back buttons and Escape return to a followed
+     link's source, or to the view underneath when that matches the previous entry.
      Hashes that aren't ours (e.g. a Shoptet theme's #content skip link) are ignored. */
   const P = window.PUQITO;
   const ROUTE_OF = { shop: 'shop', 'pg-craft': 'craft', story: 'story', 'pg-help': 'help',
@@ -76,7 +82,7 @@
   }
 
   let applying = false;
-  function apply() {
+  function apply(event) {
     const want = parse(location.hash);
     if (!want) return;                                       // not one of ours
     applying = true;
@@ -91,8 +97,9 @@
           history.replaceState(history.state, '', hashFor(want.page, null) || baseUrl());
         }
       }
-      if (want.page) { if (openPageId() !== want.page) open(want.page); }
-      else if (openPageId()) close(openPageId());           // one page at a time; restores focus to its opener
+      if (want.page) {
+        if (openPageId() !== want.page) open(want.page, !want.bag && event?.state?.returnLink);
+      } else if (openPageId()) close(openPageId());         // one page at a time; restores focus to its opener
       const shown = detailBag();
       if (want.bag) { if (shown !== want.bag && typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(idx); }
       else if (shown && typeof window._puqitoCloseDetail === 'function') window._puqitoCloseDetail();
@@ -111,7 +118,7 @@
     close() {
       const target = detailBag() ? hashFor(openPageId(), null) : '';
       const st = history.state;
-      if (st && st.pq && (st.under || '') === target) { history.back(); return; }
+      if (st?.pq && (st.fromLink || (st.under || '') === target)) { history.back(); return; }
       history.replaceState(null, '', target || baseUrl());
       apply();
     },
@@ -121,6 +128,17 @@
   window.addEventListener('hashchange', apply);
   // deep links (e.g. /#shop/navy-bucket): apply once every module has loaded
   document.addEventListener('DOMContentLoaded', apply);
+
+  /* In-page links keep native anchor behavior for opening in another tab. */
+  document.getElementById('puqito').addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[data-route-link]');
+    if (!link || link.hash === location.hash || !parse(link.hash)) return;
+    event.preventDefault();
+    history.replaceState({ ...history.state, returnLink: link.hash }, '');
+    history.pushState({ pq: 1, fromLink: true }, '', link.hash);
+    apply();
+  });
 
   /* ── mobile menu (burger) ── */
   const mobile = document.getElementById('mobile');
