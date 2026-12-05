@@ -42,13 +42,13 @@
     document.querySelectorAll('[data-i18n-alt]').forEach(el=>{ const v=t[el.dataset.i18nAlt]; if(v) el.alt=v; });
     document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
     document.dispatchEvent(new CustomEvent('lang-changed',{detail:{lang:l}}));
-    syncMeta(); labelSwatches();
+    syncMeta(); labelSwatches(); syncPurchaseNotes();
   }
   function applyCur(c){
     cur=c; C.currentCurrency=c; $('curLbl').textContent=c==='EUR'?'EUR €':'CZK Kč';
     document.querySelectorAll('[data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur===c));
     document.dispatchEvent(new CustomEvent('currency-changed',{detail:{currency:c}}));
-    syncMeta();
+    syncMeta(); syncPurchaseNotes();
   }
 
   /* ---------- navbar dropdowns (the mobile menu lives in pages.js) ---------- */
@@ -125,8 +125,19 @@
 
   /* ---------- detail meta ---------- */
   function sizedPrice(baseEur){ return Math.round(baseEur*S.sizes[sizeIdx]); }
+  function syncPurchaseNotes(){
+    const locale = document.documentElement.lang;
+    $('d-dispatch').textContent = A.t('detailDispatch', { days: S.dispatchDays });
+    $('d-shipping').textContent = A.t('detailShipping', {
+      shipping: fmtPrice(S.shippingEUR, locale),
+      threshold: fmtPrice(S.freeShippingEUR, locale),
+    });
+  }
   function syncMeta(){ const b=BAGS[curBag];
     $('d-name').textContent=b.name; $('d-price').textContent=fmtPrice(sizedPrice(b.eur));
+    const fit = C.bagText(b, 'whatFits');
+    $('d-fit-text').textContent = fit;
+    $('d-fit').hidden = !fit;
     // per-bag description (fallback to i18n generic)
     const descEl=$('d-desc'); if(descEl) descEl.textContent=C.bagText(b,'desc')||T[lang]&&T[lang].desc||'';
     // per-bag material
@@ -220,7 +231,11 @@
   /* the size picker drives the displayed price, which must equal the cart price */
   function setSizeIdx(idx){
     sizeIdx=idx;
-    document.querySelectorAll('#d-sizes .dsz').forEach(e=>e.setAttribute('aria-checked',+e.dataset.s===sizeIdx));
+    document.querySelectorAll('#d-sizes .dsz').forEach(e=>{
+      const selected = +e.dataset.s === sizeIdx;
+      e.setAttribute('aria-checked', selected);
+      e.tabIndex = selected ? 0 : -1;
+    });
     syncMeta();
   }
   function wireRadioGroup(containerId, itemSelector){
@@ -252,8 +267,10 @@
   /* expose: open the detail for a bag (wardrobe hero, shop cards, router deep links) */
   window._puqitoOpenDetail = function(idx) {
     curBag = ((idx % BAGS.length) + BAGS.length) % BAGS.length;
-    // every entry point shows the bag in its original yarn first
+    // Every entry point starts at size M in the original yarn.
+    setSizeIdx(1);
     setColor(0);
+    detailEl.scrollTop = 0;
     detailEl.classList.add('show'); A.opened(detailEl, closeDetailUI);
     if(C.router) C.router.sync();                               // no-op while the router itself is applying a URL
   };

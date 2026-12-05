@@ -50,6 +50,7 @@ PUQITO.bagText = (bag, key) => {
   return PUQITO.tr(bag, key);
 };
 
+// TODO: Check what fits in each size with real items. The whatFits copy is provisional.
 PUQITO.bags = [
   {
     id:   'mocha-crossbody',
@@ -67,7 +68,22 @@ PUQITO.bags = [
     stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
     strap: 'Adjustable crossbody',
     strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
-    t: {"sk": {"desc": "Tvoja každodenná spoločníčka. Od rannej kávy po večerné plány bez rozmýšľania. Teplý mocha odtieň sa hodí ku všetkému — a s každým nosením je krajšia.", "material": "100 % prírodná bavlnená priadza · nastaviteľný popruh"}, "cz": {"desc": "Tvoje každodenní parťačka. Od ranní kávy po večerní plány bez přemýšlení. Teplý mocha odstín se hodí ke všemu — a s každým nošením je hezčí.", "material": "100 % přírodní bavlněná příze · nastavitelný popruh"}},
+    shopCue: 'Everyday crossbody',
+    whatFits: 'Phone, wallet, keys, sunglasses',
+    t: {
+      sk: {
+        desc: "Tvoja každodenná spoločníčka. Od rannej kávy po večerné plány bez rozmýšľania. Teplý mocha odtieň sa hodí ku všetkému — a s každým nosením je krajšia.",
+        material: "100 % prírodná bavlnená priadza · nastaviteľný popruh",
+        shopCue: 'Crossbody na každý deň',
+        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare',
+      },
+      cz: {
+        desc: "Tvoje každodenní parťačka. Od ranní kávy po večerní plány bez přemýšlení. Teplý mocha odstín se hodí ke všemu — a s každým nošením je hezčí.",
+        material: "100 % přírodní bavlněná příze · nastavitelný popruh",
+        shopCue: 'Crossbody na každý den',
+        whatFits: 'Mobil, peněženka, klíče, sluneční brýle',
+      },
+    },
   },
   {
     id:   'red-crossbody',
@@ -85,7 +101,22 @@ PUQITO.bags = [
     stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
     strap: 'Adjustable crossbody',
     strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
-    t: {"sk": {"desc": "Na dni, keď chceš byť videná — bez veľkej námahy. Rovnaká crossbody silueta v odtieni, vedľa ktorého je zvyšok outfitu vedľajší.", "material": "100 % prírodná bavlnená priadza · nastaviteľný popruh"}, "cz": {"desc": "Na dny, kdy chceš být vidět — bez velké snahy. Stejná crossbody silueta v odstínu, vedle kterého je zbytek outfitu vedlejší.", "material": "100 % přírodní bavlněná příze · nastavitelný popruh"}},
+    shopCue: 'A pop of red',
+    whatFits: 'Phone, wallet, keys, sunglasses',
+    t: {
+      sk: {
+        desc: "Na dni, keď chceš byť videná — bez veľkej námahy. Rovnaká crossbody silueta v odtieni, vedľa ktorého je zvyšok outfitu vedľajší.",
+        material: "100 % prírodná bavlnená priadza · nastaviteľný popruh",
+        shopCue: 'Keď máš chuť na červenú',
+        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare',
+      },
+      cz: {
+        desc: "Na dny, kdy chceš být vidět — bez velké snahy. Stejná crossbody silueta v odstínu, vedle kterého je zbytek outfitu vedlejší.",
+        material: "100 % přírodní bavlněná příze · nastavitelný popruh",
+        shopCue: 'Když máš chuť na červenou',
+        whatFits: 'Mobil, peněženka, klíče, sluneční brýle',
+      },
+    },
   },
   {
     id:   'navy-bucket',
@@ -102,7 +133,22 @@ PUQITO.bags = [
     stitchingDesc: 'Working only into the back loop creates a ribbed, elastic texture with a clean horizontal line on the surface. Lightweight and flexible — perfect for bags that need to move with you.',
     strap: 'Drawstring',
     strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
-    t: {"sk": {"desc": "Hlboká, pokojná a bez námahy upravená. Zmestí sa do nej viac, než čakáš, a celý deň drží tvar. Kabelka pre tých, čo vedia, čo chcú.", "material": "100 % prírodná bavlnená priadza · sťahovacia šnúrka"}, "cz": {"desc": "Hluboká, klidná a bez námahy upravená. Vejde se do ní víc, než čekáš, a celý den drží tvar. Kabelka pro ty, kdo vědí, co chtějí.", "material": "100 % přírodní bavlněná příze · stahovací šňůrka"}},
+    shopCue: 'Roomier carry',
+    whatFits: 'Phone, wallet, keys, sunglasses, A5 notebook, water bottle',
+    t: {
+      sk: {
+        desc: "Hlboká, pokojná a bez námahy upravená. Zmestí sa do nej viac, než čakáš, a celý deň drží tvar. Kabelka pre tých, čo vedia, čo chcú.",
+        material: "100 % prírodná bavlnená priadza · sťahovacia šnúrka",
+        shopCue: 'Zmestí sa ti viac',
+        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare, zápisník A5, fľaša na vodu',
+      },
+      cz: {
+        desc: "Hluboká, klidná a bez námahy upravená. Vejde se do ní víc, než čekáš, a celý den drží tvar. Kabelka pro ty, kdo vědí, co chtějí.",
+        material: "100 % přírodní bavlněná příze · stahovací šňůrka",
+        shopCue: 'Vejde se ti víc',
+        whatFits: 'Mobil, peněženka, klíče, sluneční brýle, zápisník A5, láhev na vodu',
+      },
+    },
   },
   {
     id:   'denim-bucket',
@@ -119,7 +165,22 @@ PUQITO.bags = [
     stitchingDesc: 'Our signature stitch. Clean, even rows with a polished, refined surface. The classy stitch is the most versatile — it lets the yarn colour shine without distraction.',
     strap: 'Drawstring',
     strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
-    t: {"sk": {"desc": "Jemné denimové tóny, pevná silueta vaku. Dosť uvoľnená na víkendy, dosť elegantná na všetko ostatné. Kabelka, po ktorej siahneš bez rozmýšľania.", "material": "100 % prírodná bavlnená priadza · sťahovacia šnúrka"}, "cz": {"desc": "Jemné denimové tóny, pevná silueta vaku. Dost uvolněná na víkendy, dost elegantní na všechno ostatní. Kabelka, po které sáhneš bez přemýšlení.", "material": "100 % přírodní bavlněná příze · stahovací šňůrka"}},
+    shopCue: 'Room for weekend plans',
+    whatFits: 'Phone, wallet, keys, sunglasses, A5 notebook, water bottle',
+    t: {
+      sk: {
+        desc: "Jemné denimové tóny, pevná silueta vaku. Dosť uvoľnená na víkendy, dosť elegantná na všetko ostatné. Kabelka, po ktorej siahneš bez rozmýšľania.",
+        material: "100 % prírodná bavlnená priadza · sťahovacia šnúrka",
+        shopCue: 'Na tvoje víkendové plány',
+        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare, zápisník A5, fľaša na vodu',
+      },
+      cz: {
+        desc: "Jemné denimové tóny, pevná silueta vaku. Dost uvolněná na víkendy, dost elegantní na všechno ostatní. Kabelka, po které sáhneš bez přemýšlení.",
+        material: "100 % přírodní bavlněná příze · stahovací šňůrka",
+        shopCue: 'Na tvoje víkendové plány',
+        whatFits: 'Mobil, peněženka, klíče, sluneční brýle, zápisník A5, láhev na vodu',
+      },
+    },
   },
   // Add more bags here. shoptetCodes: Shoptet admin → Products → product/variant "Code" column.
 ];
@@ -278,7 +339,7 @@ PUQITO.currentCurrency = PUQITO.defaultCurrency || 'EUR';
                     (CZK to the nearest 10 Kč). Sum converted amounts, never raw EUR,
                     so line items and totals always add up on screen.
    fmtAmount(n)   → format an already-converted amount in the current currency.
-   fmtPrice(eur)  → fmtAmount(convert(eur)). */
+   fmtPrice(eur, euroLocale) → converted price, with optional locale-specific EUR formatting. */
 PUQITO.convert = function(eur) {
   if (PUQITO.currentCurrency === 'EUR') return eur;
   return Math.round(eur * PUQITO.settings.rate / 10) * 10;
@@ -287,7 +348,16 @@ PUQITO.fmtAmount = function(n) {
   if (PUQITO.currentCurrency === 'EUR') return '\u20AC' + n;
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') + '\u00a0K\u010d';
 };
-PUQITO.fmtPrice = function(eur) { return PUQITO.fmtAmount(PUQITO.convert(eur)); };
+PUQITO.fmtPrice = function(eur, euroLocale) {
+  const amount = PUQITO.convert(eur);
+  if (PUQITO.currentCurrency === 'EUR' && euroLocale) {
+    return new Intl.NumberFormat(euroLocale, {
+      style: 'currency', currency: 'EUR',
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount);
+  }
+  return PUQITO.fmtAmount(amount);
+};
 
 /* Product id helper: explicit bag.id, else a slug of the name (safety net for a forgotten id). */
 PUQITO.bagId = function(bag) {
@@ -299,5 +369,8 @@ PUQITO.bagId = function(bag) {
 PUQITO.settings = {
   rate: 25.3,          // EUR -> CZK conversion
   sizes: [0.82, 1.0, 1.18], // S / M / L price multipliers
+  dispatchDays: '3–5',
+  shippingEUR: 4.90,
+  freeShippingEUR: 100,
   // (the hero's swing physics live in js/wardrobe.js)
 };

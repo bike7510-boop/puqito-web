@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 <noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
 <link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w, assets/hero/wardrobe-2560.webp?v=4 2560w" imagesizes="(max-width:780px) 190vh, max(100vw, 178vh)">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
@@ -107,15 +107,15 @@
       </button>
       <span class="pg-title" data-i18n="shop">Shop</span>
     </div>
-    <div class="shop-mobile-bar">
-      <button class="shop-filter-toggle" id="shop-filter-toggle">
+    <div class="shop-mobile-bar" id="shop-mobile-bar" hidden>
+      <button class="shop-filter-toggle" id="shop-filter-toggle" type="button" aria-controls="shop-sidebar" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
         <span data-i18n="filters">Filters</span>
       </button>
       <span class="shop-count" id="shop-count"></span>
     </div>
     <div class="shop-body">
-      <aside class="shop-sidebar" id="shop-sidebar">
+      <aside class="shop-sidebar" id="shop-sidebar" hidden>
         <div class="shop-filter-group">
           <div class="shop-filter-label" data-i18n="filterType">Type</div>
           <div class="shop-filter-options" id="shop-type-filters"></div>
@@ -400,36 +400,42 @@
       <div class="dinfo">
         <h2 id="d-name"></h2>
         <div class="dprice" id="d-price"></div>
-        <div class="ddesc" id="d-desc"></div>
-        <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
+        <div class="d-overview">
+          <div class="ddesc" id="d-desc"></div>
+          <div class="dmat"><span id="d-matlbl">Materials</span> · <b id="d-matval"></b></div>
+        </div>
         <div class="dslbl"><span data-i18n="yarn">yarn</span> · <b id="d-yarnname"></b></div>
         <div class="dswatches" id="d-swatches" role="radiogroup" aria-label="Yarn colour" data-i18n-aria="ariaYarn"></div>
         <div class="dslbl" id="d-sizelbl">Size</div>
         <div class="dsizes" id="d-sizes" role="radiogroup" aria-label="Size" data-i18n-aria="sizeLbl">
-          <div class="dsz" data-s="0" role="radio" tabindex="0" aria-checked="false">S</div>
+          <div class="dsz" data-s="0" role="radio" tabindex="-1" aria-checked="false">S</div>
           <div class="dsz" data-s="1" role="radio" tabindex="0" aria-checked="true">M</div>
-          <div class="dsz" data-s="2" role="radio" tabindex="0" aria-checked="false">L</div>
+          <div class="dsz" data-s="2" role="radio" tabindex="-1" aria-checked="false">L</div>
           <span class="d-dims-val" id="d-dims"></span>
         </div>
-        <div class="d-trust">
-          <div class="d-trust-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            <span data-i18n="trust1">Handmade in Slovakia</span>
-          </div>
-          <div class="d-trust-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            <span data-i18n="trust2">Free shipping over €100</span>
-          </div>
-          <div class="d-trust-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            <span data-i18n="trust3">14-day returns</span>
-          </div>
-          <div class="d-trust-item">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
-            <span data-i18n="trust4">No two pieces alike</span>
+        <button class="dadd" id="d-add">Add to cart</button>
+        <div class="d-purchase-notes">
+          <p id="d-dispatch"></p>
+          <p id="d-shipping"></p>
+          <p><a href="#shipping" data-i18n="detailReturns"></a></p>
+        </div>
+        <div class="d-extra">
+          <p id="d-fit"><strong data-i18n="detailFit"></strong> · <span id="d-fit-text"></span></p>
+          <section class="d-care">
+            <h3 data-i18n="detailCare"></h3>
+            <p data-i18n="detailCareText"></p>
+          </section>
+          <div class="d-trust">
+            <div class="d-trust-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+              <span data-i18n="trust1">Handmade in Slovakia</span>
+            </div>
+            <div class="d-trust-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12l5 5L19 7"/></svg>
+              <span data-i18n="trust4">No two pieces alike</span>
+            </div>
           </div>
         </div>
-        <button class="dadd" id="d-add">Add to cart</button>
       </div>
     </div>
   </div>
@@ -505,7 +511,7 @@
   </div>
 </div><!-- /#puqito -->
 
-  <script src="js/config.js?v=16"></script>
+  <script src="js/config.js?v=17"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
   (function(){
@@ -576,10 +582,10 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=14"></script>
+  <script src="js/i18n.js?v=15"></script>
   <script src="js/a11y.js?v=2"></script>
-  <script src="js/hero.js?v=31"></script>
-  <script src="js/shop.js?v=10"></script>
+  <script src="js/hero.js?v=32"></script>
+  <script src="js/shop.js?v=11"></script>
   <script src="js/pages.js?v=10"></script>
   <script src="js/wardrobe.js?v=7"></script>
   <script src="js/cart.js?v=14"></script>

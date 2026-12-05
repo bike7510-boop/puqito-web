@@ -5,9 +5,12 @@
   if (!document.getElementById('puqito')) return;
   const P = window.PUQITO;
   const BAGS    = P.bags;
-  const ROMAN   = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+  const shop = document.getElementById('shop');
+  const showFilters = BAGS.length > 8;
   const fmtPrice = P.fmtPrice;
-  function t(){ const T=window.PUQITO.i18n, l=document.documentElement.lang==='cs'?'cz':document.documentElement.lang; return (T&&T[l])||T.en; }
+  function t(){ return P.i18n[P.lang()] || P.i18n.en; }
+
+  shop.classList.toggle('shop-unfiltered', !showFilters);
 
   /* ── derive filter options from product names ── */
   function parseType(name) {
@@ -93,32 +96,27 @@
 
     const T = t();
     list.forEach((bag, idx) => {
-      // a real keyboard control: Tab-reachable, Enter/Space open it, named "Navy Bucket, €78"
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'shop-card';
       card.dataset.bag = bag._i;
-      card.tabIndex = 0;
-      card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', bag.name + ', ' + fmtPrice(bag.eur));
       card.style.animationDelay = (Math.min(idx, 10) * 0.045) + 's'; // cascading reveal, capped so a long catalog doesn't drag
 
       const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
-      const num = el('div', 'shop-card-num', ROMAN[bag._i] || String(bag._i + 1));
-      const wrap = el('div', 'shop-card-img-wrap');
+      const wrap = el('span', 'shop-card-img-wrap');
       const img = el('img', 'shop-card-img'); img.src = P.assetUrl(bag.image); img.alt = ''; img.loading = 'lazy';
       wrap.appendChild(img);
-      const body = el('div', 'shop-card-body');
-      const row = el('div', 'shop-card-row');
+      const body = el('span', 'shop-card-body');
+      const row = el('span', 'shop-card-row');
       row.append(el('span', 'shop-card-name', bag.name), el('span', 'shop-card-price', fmtPrice(bag.eur)));
-      body.append(el('div', 'shop-card-brand', 'P U Q I T O'), row,
-                  el('div', 'shop-card-desc', T.shopCardDesc || 'Handmade crochet bag \u00b7 natural cotton yarn'));
-      [num, wrap, body].forEach(n => n.setAttribute('aria-hidden', 'true'));
-      card.append(num, wrap, body);
+      body.append(row);
+      const cue = P.bagText(bag, 'shopCue');
+      if (cue) body.append(el('span', 'shop-card-cue', cue));
+      body.append(el('span', 'shop-card-made', T.shopMadeToOrder));
+      card.append(wrap, body);
 
-      const openIt = () => { if (typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(bag._i); };
-      card.addEventListener('click', openIt);
-      card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(); }
+      card.addEventListener('click', () => {
+        if (typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(bag._i);
       });
 
       grid.appendChild(card);
@@ -138,23 +136,20 @@
 
   function render() { keepFocus(renderNow); }
   function renderNow() {
-    renderFilters();
     renderGrid();
-    // update mobile item count
-    const countEl = document.getElementById('shop-count');
-    if (countEl) {
-      const n = filtered().length;
-      countEl.textContent = itemCount(n, t());
+    if (showFilters) {
+      renderFilters();
+      document.getElementById('shop-count').textContent = itemCount(filtered().length, t());
     }
   }
 
 
   /* mobile filter toggle */
-  const filterToggle = document.getElementById('shop-filter-toggle');
-  const sidebar      = document.getElementById('shop-sidebar');
-  if (filterToggle && sidebar) {
-    filterToggle.setAttribute('aria-controls', 'shop-sidebar');
-    filterToggle.setAttribute('aria-expanded', 'false');
+  if (showFilters) {
+    const filterToggle = document.getElementById('shop-filter-toggle');
+    const sidebar = document.getElementById('shop-sidebar');
+    sidebar.hidden = false;
+    document.getElementById('shop-mobile-bar').hidden = false;
     filterToggle.addEventListener('click', () => {
       const open = sidebar.classList.toggle('mobile-open');
       filterToggle.setAttribute('aria-expanded', String(open));
@@ -167,9 +162,9 @@
 
   /* re-render prices/labels when currency or language changes, but only if the shop is open */
   document.addEventListener('currency-changed', () => {
-    if (document.getElementById('shop').classList.contains('show')) keepFocus(renderGrid);
+    if (shop.classList.contains('show')) keepFocus(renderGrid);
   });
   document.addEventListener('lang-changed', () => {
-    if (document.getElementById('shop').classList.contains('show')) render();
+    if (shop.classList.contains('show')) render();
   });
 })();
