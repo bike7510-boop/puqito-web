@@ -95,7 +95,7 @@
 
   function ensure() {
     // Hover and focus use the same gate as the idle preload for optional layers.
-    if (L || loading || still() || !FINE || navigator.connection?.saveData) return;
+    if (L || loading || still() || navigator.connection?.saveData) return;
     loading = true;
     fetch(P.assetUrl('assets/hero/wr-layers.json'), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(meta => {
       const list = items.filter(it => meta.bags[P.bagId(it.bag)]);
@@ -127,15 +127,26 @@
       });
     }).catch(() => { loading = false; });
   }
-  /* The layers (~2.5 MB) are a mouse-pointer delight: on touch screens a tap opens the bag
-     straight away, so they're never fetched there. Elsewhere they're warmed up only after
-     the page has fully loaded and gone idle, so they never compete with the hero image
-     (not on Save-Data / reduced motion — ensure() checks that). */
+  /* The layers (~2.5 MB) are warmed up only after the page has fully loaded and gone idle,
+     so they never compete with the hero image (never on Save-Data / reduced motion —
+     ensure() checks that). With a mouse they load on idle; on touch screens a little later
+     (or on the first touch of the rail), and slow cellular links skip them — a tap then
+     just opens the bag. */
   const FINE = !window.matchMedia || matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const warm = () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(ensure, { timeout: 4000 });
-  if (FINE) {
-    if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
-  }
+  const slow = () => /(^|-)2g$/.test(navigator.connection?.effectiveType || '');
+  const warm = () => { if (!slow()) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(ensure, { timeout: FINE ? 4000 : 6000 }); };
+  if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, { once: true });
+  if (!FINE) scroller.addEventListener('touchstart', () => { if (!slow()) ensure(); }, { passive: true, once: true });
+
+  /* phones: swiping the rail sets the bags swinging with the swipe (inertia of the hooks) */
+  let lastX = scroller.scrollLeft, lastT = 0;
+  scroller.addEventListener('scroll', () => {
+    const now = performance.now(), x = scroller.scrollLeft, dx = x - lastX;
+    const fresh = now - lastT < 120; lastX = x; lastT = now;
+    if (!L || !fresh || !dx) return;
+    const v = Math.max(-14, Math.min(14, -dx * 0.6));   // content moves opposite to the scroll
+    items.forEach(it => brush(it, v));
+  }, { passive: true });
 
   /* soft-edged alpha mask for a region, so the composite melts into the still */
   function feather(w, h, F = 28) {

@@ -24,7 +24,7 @@ import bmesh
 import bpy
 from mathutils import Vector, noise
 
-REPO = os.environ.get('PUQITO_REPO', '/Users/andrejbetak/Documents/puqito/puqito-web')
+REPO = os.environ.get('PUQITO_REPO', (os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if '__file__' in globals() else os.path.expanduser('~/Developer/puqito-web')))
 TEX_DIR = os.path.join(REPO, 'assets/3d/src/textures/')
 
 W, HH, D = 0.26, 0.24, 0.12            # M size, metres

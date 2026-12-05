@@ -97,7 +97,7 @@ def area(name, loc, size, energy, color=(1, 1, 1)):
 world = sc.world
 WN, WL = world.node_tree.nodes, world.node_tree.links
 bg = next(n for n in WN if n.type == 'BACKGROUND')
-HDRI = os.path.join(os.environ.get('PUQITO_REPO', '/Users/andrejbetak/Documents/puqito/puqito-web'),
+HDRI = os.path.join(os.environ.get('PUQITO_REPO', (os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if '__file__' in globals() else os.path.expanduser('~/Developer/puqito-web'))),
                     'assets/3d/src/hdri/studio_small_09_2k.hdr')
 if os.path.exists(HDRI):
     env = WN.new('ShaderNodeTexEnvironment')
