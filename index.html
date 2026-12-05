@@ -27,13 +27,18 @@
 <meta name="twitter:description" content="Made for your moments. Handmade crochet bags from natural cotton yarn.">
 <meta name="twitter:image"       content="https://puqito.myshoptet.com/assets/og-image.jpg">
 <link rel="preconnect" href="https://api.fontshare.com">
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
+</noscript>
+<link rel="stylesheet" href="css/style.css?v=22">
 <noscript><style>body{overflow:auto}#hero{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}#load{position:static;display:block;text-align:center}</style></noscript>
-<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w, assets/hero/wardrobe-2560.webp?v=4 2560w" imagesizes="(max-width:780px) 190vh, max(100vw, 178vh)">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(max-width:780px)" imagesrcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w" imagesizes="max(100vw, calc((100dvh - 275px) * 16 / 9))">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(min-width:781px)" imagesrcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w, assets/hero/wardrobe-2560.webp?v=4 2560w" imagesizes="max(100vw, calc((100dvh - 98px) * 16 / 9))">
 <link rel="icon" type="image/png" href="assets/logo/puqito.png">
 </head>
 <body>
@@ -43,7 +48,14 @@
   <noscript><div style="background:var(--brown);color:#EFE6D4;text-align:center;padding:12px 24px;font-size:13px;letter-spacing:.04em">JavaScript is required to view this site. <a href="https://puqito.myshoptet.com" style="color:#EFE6D4;text-decoration:underline">Visit our store directly →</a></div></noscript>
 
   <!-- announcement bar -->
-  <div id="topbar"><div class="marquee" id="marquee"></div></div>
+  <div id="topbar">
+    <div class="ticker-viewport" id="ticker-viewport" tabindex="0" role="region" aria-label="Announcement" data-i18n-aria="tickerLabel">
+      <div class="marquee" id="marquee"></div>
+    </div>
+    <button id="ticker-pause" type="button" aria-label="Pause announcement" data-i18n-aria="tickerPause" aria-controls="marquee" aria-pressed="false">
+      <span class="ticker-pause-icon" aria-hidden="true">Ⅱ</span><span class="ticker-play-icon" aria-hidden="true">▶</span>
+    </button>
+  </div>
 
   <!-- navbar -->
   <header id="nav">
@@ -60,7 +72,7 @@
         <button id="curBtn"><span id="curLbl">EUR €</span></button>
         <div class="menu"><button data-cur="EUR">EUR €</button><button data-cur="CZK">CZK Kč</button></div>
       </div>
-      <button class="icon cart-icon-wrap" id="cart-icon-btn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg><span id="cart-badge" style="display:none">0</span></button>
+      <button class="icon cart-icon-wrap" id="cart-icon-btn" aria-label="Cart" aria-haspopup="dialog" aria-controls="cart-drawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M6 6L5 3H2"/></svg><span id="cart-badge" style="display:none">0</span></button>
       <button id="burger" aria-label="Menu" data-i18n-aria="ariaMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </header>
@@ -86,15 +98,23 @@
         <button class="wr-cta ghost" id="wr-craft" data-i18n="heroCta2">How they’re made</button>
       </div>
     </div>
+    <p class="wr-pick">
+      <span class="wr-pick-desktop" data-i18n="heroPick">Tap a bag to see it up close</span>
+      <span class="wr-pick-mobile" data-i18n="heroSwipe">Swipe to browse. Tap a bag to see it up close.</span>
+    </p>
     <div class="wr-scroll" id="wr-scroll">
       <div class="wr-frame" id="wr-frame">
-        <img class="wr-img" src="assets/hero/wardrobe-1920.webp?v=4"
-             srcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w, assets/hero/wardrobe-2560.webp?v=4 2560w"
-             sizes="(max-width:780px) 190vh, max(100vw, 178vh)" width="2560" height="1440" alt="" fetchpriority="high" decoding="async">
+        <picture>
+          <source media="(max-width:780px)" type="image/webp"
+                  srcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w"
+                  sizes="max(100vw, calc((100dvh - 275px) * 16 / 9))">
+          <img class="wr-img" src="assets/hero/wardrobe-1920.webp?v=4"
+               srcset="assets/hero/wardrobe-960.webp?v=4 960w, assets/hero/wardrobe-1280.webp?v=4 1280w, assets/hero/wardrobe-1920.webp?v=4 1920w, assets/hero/wardrobe-2560.webp?v=4 2560w"
+               sizes="max(100vw, calc((100dvh - 98px) * 16 / 9))" width="2560" height="1440" alt="" fetchpriority="high" decoding="async">
+        </picture>
         <div class="wr-spots" id="wr-spots" role="group" aria-label="Bags on the rail" data-i18n-aria="heroRail"></div>
       </div>
     </div>
-    <p class="wr-pick" data-i18n="heroPick">Tap a bag to see it up close</p>
   </main>
 
 
@@ -178,19 +198,19 @@
         <div class="help-section-title" data-i18n="faqTitle">FAQ</div>
         <div class="faq-item">
           <button class="faq-q" aria-expanded="false" aria-controls="faq-a1"><span data-i18n="faqQ1">How long does shipping take?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a" id="faq-a1" data-i18n="faqA1">Orders ship within 3–5 business days. Delivery within the EU takes 3–7 days. Free shipping on orders over €100.</div>
+          <div class="faq-a" id="faq-a1" data-i18n="faqA1" hidden>Orders ship within 3–5 business days. Delivery within the EU takes 3–7 days. Free shipping on orders over €100.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" aria-expanded="false" aria-controls="faq-a2"><span data-i18n="faqQ2">Can I return or exchange?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a" id="faq-a2" data-i18n="faqA2">Yes — within 14 days of delivery. The bag must be unused and in original condition. Contact us first and we'll sort it out.</div>
+          <div class="faq-a" id="faq-a2" data-i18n="faqA2" hidden>Yes — within 14 days of delivery. The bag must be unused and in original condition. Contact us first and we'll sort it out.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" aria-expanded="false" aria-controls="faq-a3"><span data-i18n="faqQ3">Do you take custom orders?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a" id="faq-a3" data-i18n="faqA3">Sometimes! Drop us an email with your idea. Custom colorways take 2–4 weeks and are priced individually.</div>
+          <div class="faq-a" id="faq-a3" data-i18n="faqA3" hidden>Sometimes! Drop us an email with your idea. Custom colorways take 2–4 weeks and are priced individually.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" aria-expanded="false" aria-controls="faq-a4"><span data-i18n="faqQ4">How do I care for my bag?</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="faq-a" id="faq-a4" data-i18n="faqA4">Hand wash in cold water with mild soap. Lay flat to dry. Avoid prolonged sun exposure — the colours are natural and can fade.</div>
+          <div class="faq-a" id="faq-a4" data-i18n="faqA4" hidden>Hand wash in cold water with mild soap. Lay flat to dry. Avoid prolonged sun exposure — the colours are natural and can fade.</div>
         </div>
       </div>
 
@@ -209,11 +229,11 @@
       </div>
 
       <div class="legal-links">
-        <button class="legal-link" data-page="pg-privacy" data-i18n="legalPrivacy">Privacy Policy</button>
+        <a class="legal-link" href="#privacy" data-route-link data-i18n="legalPrivacy">Privacy Policy</a>
         <span class="legal-sep">·</span>
-        <button class="legal-link" data-page="pg-terms" data-i18n="legalTerms">Terms &amp; Conditions</button>
+        <a class="legal-link" href="#terms" data-route-link data-i18n="legalTerms">Terms &amp; Conditions</a>
         <span class="legal-sep">·</span>
-        <button class="legal-link" data-page="pg-shipping" data-i18n="legalShipping">Shipping &amp; Returns</button>
+        <a class="legal-link" href="#shipping" data-route-link data-i18n="legalShipping">Shipping &amp; Returns</a>
       </div>
     </div>
   </div>
@@ -350,7 +370,7 @@
   </div>
 
   <!-- product detail page -->
-  <div id="detail">
+  <div id="detail" role="region" aria-labelledby="d-name">
     <button class="dback" id="dback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg><span id="d-back">Back</span></button>
     <div class="dwrap">
       <div class="dimg">
@@ -367,19 +387,18 @@
         <div class="d-attrs" id="d-attrs">
           <div class="d-attr-group">
             <div class="d-attr-label" data-i18n="stitchLbl">Stitch</div>
-            <button class="d-attr-circle" id="d-stitch-circle" aria-label="Stitch detail" data-i18n-aria="ariaStitchDetail">
+            <button class="d-attr-circle" id="d-stitch-circle" aria-label="Stitch detail" data-i18n-aria="ariaStitchDetail" aria-expanded="false" aria-controls="d-attr-tip">
               <span id="d-stitch-val"></span>
             </button>
           </div>
           <div class="d-attr-group">
             <div class="d-attr-label" data-i18n="strapLbl">Strap</div>
-            <button class="d-attr-circle" id="d-strap-circle" aria-label="Strap detail" data-i18n-aria="ariaStrapDetail">
+            <button class="d-attr-circle" id="d-strap-circle" aria-label="Strap detail" data-i18n-aria="ariaStrapDetail" aria-expanded="false" aria-controls="d-attr-tip">
               <span id="d-strap-val"></span>
             </button>
           </div>
         </div>
-        <!-- attr tooltip -->
-        <div class="d-attr-tip" id="d-attr-tip" hidden>
+        <div class="d-attr-tip" id="d-attr-tip" role="region" aria-labelledby="d-attr-tip-title" aria-describedby="d-attr-tip-body" tabindex="-1" hidden>
           <button class="d-attr-tip-close" id="d-attr-tip-close" aria-label="Close" data-i18n-aria="ariaClose">&times;</button>
           <div class="d-attr-tip-title" id="d-attr-tip-title"></div>
           <div class="d-attr-tip-body" id="d-attr-tip-body"></div>
@@ -405,7 +424,7 @@
         <div class="d-purchase-notes">
           <p id="d-dispatch"></p>
           <p id="d-shipping"></p>
-          <p><a href="#shipping" data-i18n="detailReturns"></a></p>
+          <p><a href="#shipping" data-route-link data-i18n="detailReturns"></a></p>
         </div>
         <div class="d-extra">
           <p id="d-fit"><strong data-i18n="detailFit"></strong> · <span id="d-fit-text"></span></p>
@@ -429,7 +448,7 @@
   </div>
 
   <!-- cart drawer -->
-  <div id="cart-overlay"></div>
+  <div id="cart-overlay" aria-hidden="true"></div>
   <div id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
     <div class="cart-drawer-head">
       <h2 class="cart-drawer-title" id="cart-title" data-i18n="cartTitle">Your cart</h2>
@@ -442,9 +461,10 @@
     <div id="cart-items" class="cart-items"></div>
     <div class="cart-drawer-foot">
       <div class="cart-subtotal-row">
-        <span class="cart-subtotal-lbl" data-i18n="cartTotal">Total</span>
+        <span class="cart-subtotal-lbl" data-i18n="cartSubtotal">Subtotal</span>
         <span id="cart-total" class="cart-subtotal-val">—</span>
       </div>
+      <p class="cart-shipping-note" data-i18n="cartShipping">Shipping is calculated at checkout.</p>
       <button class="cart-checkout-btn" id="cart-checkout" data-i18n="cartCheckout">Checkout on Shoptet</button>
       <div class="cart-shoptet-note" data-i18n="cartNote">You'll be redirected to our Shoptet store to complete payment securely.</div>
     </div>
@@ -489,7 +509,7 @@
   </div>
 </div><!-- /#puqito -->
 
-  <script src="js/config.js?v=17"></script>
+  <script src="js/config.js?v=18"></script>
   <script>
   /* ── JSON-LD structured data — generated from config.js ── */
   (function(){
@@ -560,13 +580,13 @@
     document.head.appendChild(s);
   })();
   </script>
-  <script src="js/i18n.js?v=16"></script>
-  <script src="js/a11y.js?v=2"></script>
-  <script src="js/hero.js?v=32"></script>
+  <script src="js/i18n.js?v=17"></script>
+  <script src="js/a11y.js?v=3"></script>
+  <script src="js/hero.js?v=33"></script>
   <script src="js/shop.js?v=11"></script>
-  <script src="js/pages.js?v=11"></script>
-  <script src="js/wardrobe.js?v=7"></script>
-  <script src="js/cart.js?v=14"></script>
+  <script src="js/pages.js?v=12"></script>
+  <script src="js/wardrobe.js?v=8"></script>
+  <script src="js/cart.js?v=15"></script>
   <script src="js/craft.js?v=4"></script>
   <script>
   (function(){

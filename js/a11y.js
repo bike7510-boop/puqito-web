@@ -12,21 +12,26 @@
 (() => {
   const P = window.PUQITO = window.PUQITO || {};
   const root = () => document.getElementById('puqito') || document.body;
-  const ALWAYS_LIVE = ['storage-notice', 'pq-live'];          // never made inert
+  const NONMODAL_LIVE = ['storage-notice', 'pq-live'];
   const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]),'
                   + ' textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  const registry = new Map();   // el -> { keep: [ids], initial: selector|fn }
+  const registry = new Map();   // el -> { keep: [ids], modal, initial: selector|fn }
   const stack = [];             // [{ el, close, opener }]
+  let focusRequest = 0;
 
-  function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+  function visible(el) {
+    return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+      && getComputedStyle(el).visibility === 'visible';
+  }
 
   function sync() {
     const top = stack[stack.length - 1];
-    const keep = new Set(ALWAYS_LIVE.map(id => document.getElementById(id)).filter(Boolean));
+    const topConfig = top && registry.get(top.el);
+    const keep = new Set(topConfig?.modal ? [] : NONMODAL_LIVE.map(id => document.getElementById(id)).filter(Boolean));
     if (top) {
       keep.add(top.el);
-      (registry.get(top.el)?.keep || []).forEach(id => { const k = document.getElementById(id); if (k) keep.add(k); });
+      (topConfig?.keep || []).forEach(id => { const k = document.getElementById(id); if (k) keep.add(k); });
     }
     [...root().children].forEach(ch => {
       if (ch.tagName === 'SCRIPT' || ch.tagName === 'NOSCRIPT') return;
@@ -43,11 +48,21 @@
 
   /* focus() is silently ignored while an element is still visibility:hidden (overlays fade in
      via a visibility transition) — retry for a few frames until it sticks */
-  function focusSoon(target, tries = 30) {
-    if (!target) return;
-    target.focus({ preventScroll: true });
-    if (document.activeElement === target || tries <= 0) return;
-    requestAnimationFrame(() => focusSoon(target, tries - 1));
+  function focusSoon(target) {
+    const request = ++focusRequest;
+    function attempt(tries) {
+      if (request !== focusRequest || !target?.isConnected || target.closest('[inert]')) return;
+      target.focus({ preventScroll: true });
+      if (document.activeElement === target || tries <= 0) return;
+      requestAnimationFrame(() => attempt(tries - 1));
+    }
+    attempt(30);
+  }
+
+  function tabStops(el) {
+    return [...el.querySelectorAll(FOCUSABLE)].filter(node =>
+      node.tabIndex >= 0 && !node.matches(':disabled') && !node.closest('[inert]') && visible(node)
+    );
   }
 
   function focusInto(el) {
@@ -61,17 +76,16 @@
   }
 
   const a11y = {
-    /* register(el, { keep: ['nav', …], initial: '.selector' | (el) => node }) */
+    /* register(el, { keep: ['nav', …], modal: true, initial: '.selector' | (el) => node }) */
     register(el, cfg = {}) { if (el) { registry.set(el, cfg); el.inert = true; } },
 
     /* an overlay just became visible; close() is how Escape dismisses it */
-    opened(el, close) {
+    opened(el, close, { opener = document.activeElement } = {}) {
       if (!el) return;
       const i = stack.findIndex(s => s.el === el);
       const prev = i >= 0 ? stack.splice(i, 1)[0] : null;
-      const active = document.activeElement;
-      const opener = prev ? prev.opener : (active && active !== document.body && !el.contains(active) ? active : null);
-      stack.push({ el, close, opener });
+      const source = opener && opener !== document.body && !el.contains(opener) ? opener : null;
+      stack.push({ el, close, opener: prev ? prev.opener : source });
       sync();
       focusInto(el);
     },
@@ -101,6 +115,7 @@
         live = document.createElement('div');
         live.id = 'pq-live'; live.className = 'sr-only';
         live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status');
+        live.inert = !!registry.get(a11y.top())?.modal;
         root().appendChild(live);
       }
       live.textContent = '';
@@ -117,13 +132,29 @@
     },
   };
 
-  /* Escape closes the top overlay only */
+  // Keep the modal's focus boundary even if something outside Puqito tries to take focus.
+  document.addEventListener('focusin', e => {
+    const top = a11y.top();
+    if (registry.get(top)?.modal && !top.contains(e.target)) focusInto(top);
+  });
+
   window.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !stack.length || e.defaultPrevented) return;
-    e.preventDefault();
     const top = stack[stack.length - 1];
-    if (typeof top.close === 'function') top.close();
-    else a11y.closed(top.el);
+    if (!top || e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (typeof top.close === 'function') top.close();
+      else a11y.closed(top.el);
+    } else if (e.key === 'Tab' && registry.get(top.el)?.modal) {
+      const stops = tabStops(top.el);
+      const current = stops.indexOf(document.activeElement);
+      const edge = e.shiftKey ? 0 : stops.length - 1;
+      if (current >= 0 && current !== edge) return;
+      e.preventDefault();
+      const next = e.shiftKey ? stops[stops.length - 1] : stops[0];
+      if (next) focusSoon(next);
+      else focusInto(top.el);
+    }
   });
 
   P.a11y = a11y;

@@ -16,7 +16,7 @@
   });
 
   /* ── open / close ── */
-  function open(id, returnLink) {
+  function open(id) {
     closeMobile(false);
     // close any other open page first (no focus bounce — the new page takes focus)
     document.querySelectorAll('.pg.show').forEach(el => {
@@ -32,13 +32,6 @@
       if (id === 'shop' && typeof window._shopRender === 'function') window._shopRender();
       el.classList.add('show');
       A.opened(el, () => router.close());
-      if (returnLink) {
-        const link = [...el.querySelectorAll('a[data-route-link]')].find(a => a.hash === returnLink);
-        if (link) {
-          A.focus(link);
-          link.scrollIntoView({ block: 'nearest' });
-        }
-      }
     }
   }
 
@@ -82,7 +75,16 @@
   }
 
   let applying = false;
-  function apply(event) {
+  function restoreLink(view) {
+    const saved = history.state?.returnTo;
+    if (!saved || saved.route !== location.hash) return;
+    const link = [...view.querySelectorAll('a[data-route-link]')].find(a => a.hash === saved.link);
+    if (!link) return;
+    view.scrollTop = saved.scrollTop;
+    A.focus(link);
+  }
+
+  function apply() {
     const want = parse(location.hash);
     if (!want) return;                                       // not one of ours
     applying = true;
@@ -98,15 +100,27 @@
         }
       }
       if (want.page) {
-        if (openPageId() !== want.page) open(want.page, !want.bag && event?.state?.returnLink);
+        if (openPageId() !== want.page) {
+          open(want.page);
+          if (!want.bag) restoreLink(document.getElementById(want.page));
+        }
       } else if (openPageId()) close(openPageId());         // one page at a time; restores focus to its opener
       const shown = detailBag();
-      if (want.bag) { if (shown !== want.bag && typeof window._puqitoOpenDetail === 'function') window._puqitoOpenDetail(idx); }
-      else if (shown && typeof window._puqitoCloseDetail === 'function') window._puqitoCloseDetail();
+      if (want.bag && shown !== want.bag) {
+        const saved = history.state?.variant;
+        window._puqitoOpenDetail(idx, saved?.bag === want.bag ? saved : undefined);
+        restoreLink(document.getElementById('detail'));
+      }
+      else if (!want.bag && shown) window._puqitoCloseDetail();
     } finally { applying = false; }
   }
 
   const router = {
+    saveVariant(sizeIdx, colorId) {
+      const bag = detailBag();
+      if (!bag || hashFor(openPageId(), bag) !== location.hash) return;
+      history.replaceState({ ...history.state, variant: { bag, sizeIdx, colorId } }, '');
+    },
     /* the UI just changed what's open: record it as a new history entry */
     sync() {
       if (applying) return;
@@ -135,7 +149,11 @@
     const link = event.target.closest('a[data-route-link]');
     if (!link || link.hash === location.hash || !parse(link.hash)) return;
     event.preventDefault();
-    history.replaceState({ ...history.state, returnLink: link.hash }, '');
+    const view = link.closest('.pg, #detail');
+    if (view) {
+      const returnTo = { route: location.hash, link: link.hash, scrollTop: view.scrollTop };
+      history.replaceState({ ...history.state, returnTo }, '');
+    }
     history.pushState({ pq: 1, fromLink: true }, '', link.hash);
     apply();
   });
@@ -214,21 +232,25 @@
 
   /* Escape is handled centrally by PUQITO.a11y (closes the top overlay only) */
 
-  /* ── Legal page links ── */
-  document.querySelectorAll('.legal-link[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => { open(btn.dataset.page); router.sync(); });
-  });
-
   /* ── FAQ accordion ── */
-  document.querySelectorAll('.faq-q').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const item = btn.closest('.faq-item');
-      const wasOpen = item.classList.contains('open');
-      document.querySelectorAll('.faq-item.open').forEach(i => {
-        i.classList.remove('open');
-        i.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
-      });
-      if (!wasOpen) { item.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
-    });
+  const faq = document.getElementById('pg-help');
+  function setAnswer(btn, open) {
+    btn.setAttribute('aria-expanded', open);
+    document.getElementById(btn.getAttribute('aria-controls')).hidden = !open;
+  }
+  faq.addEventListener('click', e => {
+    const btn = e.target.closest('.faq-q');
+    if (!btn) return;
+    const active = faq.querySelector('.faq-q[aria-expanded="true"]');
+    if (active) setAnswer(active, false);
+    if (active !== btn) setAnswer(btn, true);
+  });
+  faq.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const btn = e.target.closest('.faq-item')?.querySelector('.faq-q[aria-expanded="true"]');
+    if (!btn) return;
+    e.preventDefault();
+    setAnswer(btn, false);
+    A.focus(btn);
   });
 })();

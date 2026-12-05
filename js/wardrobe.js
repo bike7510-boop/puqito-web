@@ -41,6 +41,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wr-spot';
+    btn.dataset.bag = i;
     btn.style.left = s.l + '%';
     btn.style.top = s.t + '%';
     btn.style.width = (s.r - s.l) + '%';

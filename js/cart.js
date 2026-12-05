@@ -124,6 +124,7 @@
   /* ── elements ─────────────────────────────────────────────────────────── */
   const drawer  = document.getElementById('cart-drawer');
   const overlay = document.getElementById('cart-overlay');
+  const iconWrap = document.getElementById('cart-icon-btn');
   const badge   = document.getElementById('cart-badge');
   const itemsEl = document.getElementById('cart-items');
   const totalEl = document.getElementById('cart-total');
@@ -133,11 +134,20 @@
   /* ── open / close ─────────────────────────────────────────────────────── */
   const A = P.a11y;
   // modal: everything else goes inert; the dimmed backdrop stays clickable to close
-  A.register(drawer, { keep: ['cart-overlay'], initial: '#cart-close' });
-  function openDrawer()  { renderDrawer(); drawer.classList.add('open'); overlay.classList.add('open'); A.opened(drawer, closeDrawer); }
+  A.register(drawer, { modal: true, keep: ['cart-overlay'], initial: '#cart-close' });
+  function openDrawer() {
+    renderDrawer();
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    iconWrap.setAttribute('aria-expanded', 'true');
+    A.opened(drawer, closeDrawer, { opener: iconWrap });
+  }
   function closeDrawer() {
     if (!drawer.classList.contains('open')) return;
-    drawer.classList.remove('open'); overlay.classList.remove('open'); A.closed(drawer);
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+    iconWrap.setAttribute('aria-expanded', 'false');
+    A.closed(drawer);
   }
   window._puqitoCloseCart = closeDrawer;
 
@@ -170,20 +180,32 @@
       const row = document.createElement('div');
       row.className = 'cart-item';
 
-      const img = document.createElement('img');
-      img.className = 'cart-item-img'; img.src = P.assetUrl(item.image); img.alt = item.name;
+      const thumb = document.createElement('div');
+      thumb.className = 'cart-item-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      if (item.color.hex) {
+        const swatch = document.createElement('span');
+        swatch.className = 'cart-item-swatch';
+        swatch.style.backgroundColor = item.color.hex;
+        thumb.appendChild(swatch);
+      } else {
+        const img = document.createElement('img');
+        img.className = 'cart-item-img';
+        img.src = P.assetUrl(item.image);
+        img.alt = '';
+        thumb.appendChild(img);
+      }
 
       const info = document.createElement('div');
       info.className = 'cart-item-info';
       const name = document.createElement('div');
       name.className = 'cart-item-name'; name.textContent = item.name;
       info.appendChild(name);
-      const meta = [item.size, item.colorId !== P.colors[0].id ? item.colorName : ''].filter(Boolean).join(' \u00b7 ');
-      if (meta) {
-        const metaEl = document.createElement('div');
-        metaEl.className = 'cart-item-meta'; metaEl.textContent = meta;
-        info.appendChild(metaEl);
-      }
+      const meta = item.size + ' \u00b7 ' + item.colorName;
+      const metaEl = document.createElement('div');
+      metaEl.className = 'cart-item-meta'; metaEl.textContent = meta;
+      info.appendChild(metaEl);
+      const variant = { item: item.name + ' \u00b7 ' + meta };
       const price = document.createElement('div');
       price.className = 'cart-item-price'; price.textContent = P.fmtAmount(cart.lineAmount(stored));
       if (item.qty > 1) price.title = item.qty + ' \u00d7 ' + fmtPrice(item.unitEur);
@@ -193,26 +215,25 @@
       ctrl.className = 'cart-item-ctrl';
       const dec = document.createElement('button');
       dec.className = 'cart-qty-btn'; dec.dataset.idx = idx; dec.dataset.delta = '-1'; dec.textContent = '\u2212';
-      dec.setAttribute('aria-label', A.t('cartLess', { item: item.name }));
+      dec.setAttribute('aria-label', A.t('cartLess', variant));
       const qty = document.createElement('span');
       qty.className = 'cart-qty'; qty.textContent = item.qty;
       const inc = document.createElement('button');
       inc.className = 'cart-qty-btn'; inc.dataset.idx = idx; inc.dataset.delta = '1'; inc.textContent = '+';
-      inc.setAttribute('aria-label', A.t('cartMore', { item: item.name }));
+      inc.setAttribute('aria-label', A.t('cartMore', variant));
       const rm = document.createElement('button');
       rm.className = 'cart-rm'; rm.dataset.idx = idx; rm.textContent = '\u00d7';
-      rm.setAttribute('aria-label', A.t('cartRemove', { item: item.name }));
+      rm.setAttribute('aria-label', A.t('cartRemove', variant));
       // Rebuilds must keep edits locked while Shoptet owns the submitted quantities.
       dec.disabled = inc.disabled = rm.disabled = checkingOut;
       ctrl.append(dec, qty, inc, rm);
 
-      row.append(img, info, ctrl);
+      row.append(thumb, info, ctrl);
       itemsEl.appendChild(row);
     });
   }
 
   let lastCount = cart.getCount();
-  const iconWrap = document.getElementById('cart-icon-btn');
   function renderBadge() {
     const n = cart.getCount();
     badge.textContent = n;
@@ -228,7 +249,7 @@
   }
 
   /* ── events ───────────────────────────────────────────────────────────── */
-  document.getElementById('cart-icon-btn').addEventListener('click', openDrawer);
+  iconWrap.addEventListener('click', openDrawer);
   document.getElementById('cart-close').addEventListener('click', closeDrawer);
   overlay.addEventListener('click', closeDrawer);
 

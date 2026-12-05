@@ -57,6 +57,7 @@ PUQITO.bags = [
     name: 'Mocha Crossbody',
     eur:  68,
     image:'assets/bags/mocha.webp?v=3',
+    originalHex:'#987868',
     tint: 'assets/bags/mocha-grey.webp?v=3',
     labelMask: 'assets/bags/mocha-label.png?v=1',   // where the woven label shows: the tint leaves it cream
     dimBox:{ left:0.0149, right:0.9851, top:0.655, bottom:0.9854 },
@@ -90,6 +91,7 @@ PUQITO.bags = [
     name: 'Red Crossbody',
     eur:  68,
     image:'assets/bags/red.webp?v=3',
+    originalHex:'#C83838',
     tint: 'assets/bags/red-grey.webp?v=3',
     labelMask: 'assets/bags/red-label.png?v=1',   // where the woven label shows: the tint leaves it cream
     dimBox:{ left:0.0147, right:0.9853, top:0.6324, bottom:0.9854 },
@@ -123,6 +125,7 @@ PUQITO.bags = [
     name: 'Navy Bucket',
     eur:  78,
     image:'assets/bags/navy.webp?v=3',
+    originalHex:'#384868',
     tint: 'assets/bags/navy-grey.webp?v=3',
     dimBox:{ left:0.0146, right:0.9854, top:0.3686, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
@@ -155,6 +158,7 @@ PUQITO.bags = [
     name: 'Denim Bucket',
     eur:  76,
     image:'assets/bags/denim.webp?v=3',
+    originalHex:'#7898B8',
     tint: 'assets/bags/denim-grey.webp?v=3',
     dimBox:{ left:0.0144, right:0.9856, top:0.3704, bottom:0.9854 },
     shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
@@ -190,7 +194,7 @@ PUQITO.bags = [
    reference colours by id — never rename an id once live.
    The rest recolour the SAME bag by re-tinting its luminance (keeps stitch shading). */
 PUQITO.colors = [
-  { id:'orig',  name:'Original',      css:'linear-gradient(135deg,#5C3317 50%,#7B2035 50%)', t:{"sk": {"name": "Originál"}, "cz": {"name": "Originál"}} },
+  { id:'orig',  name:'Original',      t:{"sk": {"name": "Originál"}, "cz": {"name": "Originál"}} },
   { id:'chocolate', hex:'#5C3317', name:'Hot Chocolate', t:{"sk": {"name": "Horúca čokoláda"}, "cz": {"name": "Horká čokoláda"}} },
   { id:'burgundy', hex:'#7B2035', name:'Burgundy'     , t:{"sk": {"name": "Bordová"}, "cz": {"name": "Vínová"}} },
   { id:'blush', hex:'#D4A8A8', name:'Blush Pink'   , t:{"sk": {"name": "Púdrovo ružová"}, "cz": {"name": "Pudrově růžová"}} },

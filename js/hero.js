@@ -22,9 +22,16 @@
 
   /* ---------- currency + i18n ---------- */
   const fmtPrice = C.fmtPrice;
+  const tickerPause = $('ticker-pause');
   const HTML_I18N_KEYS = { storyH2: true, craftYarnIntro: true, craftStrapIntro: true }; // only these keys are trusted to contain markup
-  function setMarquee(txt){ const wrap=$('marquee'); wrap.innerHTML='';
+  function setMarquee(txt){ const wrap=$('marquee'); wrap.textContent='';
     for(let i=0;i<12;i++){ const s=document.createElement('span'); s.textContent=txt; if(i>0) s.setAttribute('aria-hidden','true'); wrap.appendChild(s); } }
+  tickerPause.addEventListener('click', () => {
+    const paused = tickerPause.getAttribute('aria-pressed') !== 'true';
+    tickerPause.setAttribute('aria-pressed', paused);
+    $('topbar').classList.toggle('ticker-paused', paused);
+    $('ticker-viewport').scrollLeft = 0;
+  });
   function applyLang(l){
     lang=l; const t=T[l]; document.documentElement.lang = (l==='cz') ? 'cs' : l;
     try{ localStorage.setItem('puqito_lang', l); }catch(e){}
@@ -145,14 +152,7 @@
     // per-bag stitch & strap circles
     const stitchEl=$('d-stitch-val'); if(stitchEl) stitchEl.textContent=C.bagText(b,'stitching');
     const strapEl=$('d-strap-val');   if(strapEl)  strapEl.textContent=C.bagText(b,'strap');
-    // wire up circle tooltips (re-attach on each bag change)
-    const tip=$('d-attr-tip'), tipTitle=$('d-attr-tip-title'), tipBody=$('d-attr-tip-body');
-    function showTip(title,desc){ tipTitle.textContent=title; tipBody.textContent=desc; tip.hidden=false; }
-    function hideTip(){ tip.hidden=true; }
-    const sc=$('d-stitch-circle'); if(sc){ sc.onclick=()=>showTip(C.bagText(b,'stitching')||T[lang].stitchLbl,C.bagText(b,'stitchingDesc')); }
-    const rc=$('d-strap-circle');  if(rc){ rc.onclick=()=>showTip(C.bagText(b,'strap')||T[lang].strapLbl,C.bagText(b,'strapDesc')); }
-    const cl=$('d-attr-tip-close'); if(cl){ cl.onclick=hideTip; }
-    hideTip();
+    if (attrOpener) renderAttr();
     // selected yarn colour, named next to the label
     const yn=$('d-yarnname'); if(yn) yn.textContent=C.tr(COLORS[colorSel],'name');
     // per-bag dimensions for selected size
@@ -201,7 +201,6 @@
   /* ---------- yarn swatches (detail page) ---------- */
   function setColor(i){
     colorSel=i;
-    // Reopening a bag resets the selected swatch and its keyboard entry point together.
     document.querySelectorAll('#d-swatches .dsw').forEach((e,j)=>{
       e.setAttribute('aria-checked',j===colorSel);
       e.tabIndex=j===colorSel?0:-1;
@@ -209,10 +208,13 @@
     showDetailImage(); syncMeta();
   }
   function buildSwatches(){ const wrap=$('d-swatches'); if(!wrap) return; wrap.innerHTML='';
-    COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='dsw'; s.style.background=c.css||c.hex; s.title=C.tr(c,'name');
+    COLORS.forEach((c,i)=>{ const s=document.createElement('div'); s.className='dsw'; s.style.backgroundColor=c.hex || BAGS[curBag].originalHex; s.title=C.tr(c,'name');
       s.setAttribute('role','radio'); s.setAttribute('tabindex', i===colorSel?'0':'-1'); s.setAttribute('aria-label',C.tr(c,'name'));
       s.setAttribute('aria-checked', i===colorSel);
-      s.addEventListener('click',()=>setColor(i));
+      s.addEventListener('click',()=>{
+        setColor(i);
+        C.router?.saveVariant(sizeIdx, c.id);
+      });
       wrap.appendChild(s); });
     wireRadioGroup('d-swatches','.dsw'); }
   /* swatch names follow the language */
@@ -220,12 +222,40 @@
 
   /* ---------- product detail overlay ---------- */
   const detailEl=$('detail');
-  detailEl.setAttribute('role','dialog'); detailEl.setAttribute('aria-modal','true'); detailEl.setAttribute('aria-labelledby','d-name');
+  const attrPanel = $('d-attr-tip'), stitch = $('d-stitch-circle'), strap = $('d-strap-circle');
+  let attrOpener = null;
+  function renderAttr() {
+    const bag = BAGS[curBag];
+    const field = attrOpener === stitch ? 'stitching' : 'strap';
+    const label = attrOpener === stitch ? 'stitchLbl' : 'strapLbl';
+    $('d-attr-tip-title').textContent = C.bagText(bag, field) || T[lang][label];
+    $('d-attr-tip-body').textContent = C.bagText(bag, field + 'Desc');
+  }
+  function closeAttr(restoreFocus) {
+    const opener = attrOpener;
+    if (!opener) return;
+    attrOpener = null;
+    opener.setAttribute('aria-expanded', 'false');
+    attrPanel.hidden = true;
+    if (restoreFocus) A.focus(opener);
+  }
+  [stitch, strap].forEach(btn => btn.addEventListener('click', () => {
+    if (attrOpener === btn) { closeAttr(true); return; }
+    closeAttr(false);
+    attrOpener = btn;
+    renderAttr();
+    btn.setAttribute('aria-expanded', 'true');
+    attrPanel.hidden = false;
+    A.focus(attrPanel);
+  }));
+  $('d-attr-tip-close').addEventListener('click', () => closeAttr(true));
+
   A.register(detailEl,{ keep:['topbar','nav'], initial:'#dback' });
   /* user-initiated close (Back button, Escape) goes through the router so the URL/history follow */
   function closeDetailUI(){ if(C.router) C.router.close(); else closeDetail(); }
   function closeDetail(opts){
     if(!detailEl.classList.contains('show')) return;
+    closeAttr(false);
     detailEl.classList.remove('show'); A.closed(detailEl, opts);
   }
   /* the size picker drives the displayed price, which must equal the cart price */
@@ -250,7 +280,10 @@
     });
   }
   $('dback').addEventListener('click',closeDetailUI);
-  document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>setSizeIdx(+el.dataset.s)));
+  document.querySelectorAll('#d-sizes .dsz').forEach(el=>el.addEventListener('click',()=>{
+    setSizeIdx(+el.dataset.s);
+    C.router?.saveVariant(sizeIdx, COLORS[colorSel].id);
+  }));
   wireRadioGroup('d-sizes','.dsz');
   $('d-add').addEventListener('click',()=>{
     const szLabel = ['S','M','L'][sizeIdx] || 'M';
@@ -265,13 +298,22 @@
   });
 
   /* expose: open the detail for a bag (wardrobe hero, shop cards, router deep links) */
-  window._puqitoOpenDetail = function(idx) {
+  window._puqitoOpenDetail = function(idx, variant) {
     curBag = ((idx % BAGS.length) + BAGS.length) % BAGS.length;
-    // Every entry point starts at size M in the original yarn.
-    setSizeIdx(1);
-    setColor(0);
+    const size = variant?.sizeIdx;
+    const color = COLORS.findIndex(c => c.id === variant?.colorId);
+    closeAttr(false);
+    $('d-swatches').firstElementChild.style.backgroundColor = BAGS[curBag].originalHex || 'transparent';
+    setSizeIdx(Number.isInteger(size) && size >= 0 && size < S.sizes.length ? size : 1);
+    setColor(Math.max(0, color));
+    const openerSelector = $('shop').classList.contains('show') ? '.shop-card' : '.wr-spot';
+    const opener = document.querySelector(openerSelector + '[data-bag="' + curBag + '"]');
+    detailEl.classList.add('show');
     detailEl.scrollTop = 0;
-    detailEl.classList.add('show'); A.opened(detailEl, closeDetailUI);
+    A.opened(detailEl, () => {
+      if (attrOpener) closeAttr(true);
+      else closeDetailUI();
+    }, { opener });
     if(C.router) C.router.sync();                               // no-op while the router itself is applying a URL
   };
   /* which bag the detail overlay shows (null when closed) — read by the router */
