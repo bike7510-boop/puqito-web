@@ -10,3 +10,4 @@ logs/
 
 # owner reference photos/video for render look-dev (large, private)
 assets/3d/src/reference/puqito/
+__pycache__/
