@@ -28,11 +28,33 @@ FRAMES, RANGE, COLS = 25, 36.0, 5
 HOOK_Y = 360                              # top of the S-hook on the rail (render px)
 SHADOW_OFF = (129.5, 138.6)               # wall-shadow offset of the hook pivot (from the old render)
 
-# bag id, cut-out, hook x (render px), hanging height (render px)
+# bag id, cut-out, hook x (render px), hanging height (render px), options:
+#   gain     brightness factor (e.g. a backlit photo)
+#   converge strap tips cut below the hand are drawn together onto the hook over this top
+#            fraction of the cut-out (a held bag's straps meet where the fingers were)
 RAIL = [
-    ('plum-hobo', 'plum-knot', 700, 380),
-    ('navy-crossbody', 'navy-crossbody', 1300, 610),
+    ('plum-hobo', 'plum-knot', 700, 380, {}),
+    ('navy-crossbody', 'navy-crossbody-hang', 1300, 600, {'gain': 1.45, 'converge': 0.16}),
 ]
+
+
+def converge(img, frac):
+    """pull the top rows toward the centre column so separate strap tips meet in one point"""
+    h, w = img.shape[:2]
+    a = img[..., 3]
+    ys = np.where(a.max(1) > 0.5)[0]
+    y0 = ys.min()
+    span = max(2, int(frac * h))
+    cols = np.where(a[y0:y0 + span].max(0) > 0.5)[0]
+    cx = (cols.min() + cols.max()) / 2
+    mapx = np.tile(np.arange(w, dtype=np.float32), (h, 1))
+    mapy = np.tile(np.arange(h, dtype=np.float32)[:, None], (1, w))
+    for y in range(y0, min(h, y0 + span)):
+        t = (y - y0) / span
+        s = 0.12 + 0.88 * (t * t * (3 - 2 * t))         # squeeze factor: 0.12 at the tip -> 1
+        mapx[y] = cx + (np.arange(w) - cx) / s
+    out = cv2.remap(img, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    return out
 
 # the Blender pipeline's layer metadata (kept so this script can be re-run)
 meta_old = json.load(open(os.path.join(HERO, 'src', 'blender-wr-layers.json')))
@@ -93,8 +115,13 @@ def blit(dst, src, x, y):
 layers = {'size': [RW, RH], 'plate': P, 'bags': {}}
 final = bg.copy()
 spots = {}
-for bid, cut, hxp, height in RAIL:
-    im = grade(rgba(os.path.join(ROOT, 'assets', 'bags', cut + '.png')))
+for bid, cut, hxp, height, opt in RAIL:
+    im = rgba(os.path.join(ROOT, 'assets', 'bags', cut + '.png'))
+    if opt.get('gain'):
+        im[..., :3] = np.clip(im[..., :3] * opt['gain'], 0, 1)
+    if opt.get('converge'):
+        im = converge(im, opt['converge'])
+    im = grade(im)
     s = height / im.shape[0]
     im = cv2.resize(im, (int(im.shape[1] * s), height), interpolation=cv2.INTER_AREA)
     # hang point: the topmost yarn near the middle of the cut-out

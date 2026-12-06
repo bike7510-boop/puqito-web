@@ -22,7 +22,7 @@
   /* CONCEPT: photo cut-outs hung on the rail by scripts/photo/make-photo-hero.py (it prints these). */
   const SPOTS = {
     'plum-hobo':      { l: 25.24, r: 41.16, t: 31.25, b: 65.62, bodyT: 40.36 },
-    'navy-crossbody': { l: 50.49, r: 67.58, t: 31.25, b: 85.76, bodyT: 70.4 },
+    'navy-crossbody': { l: 55.18, r: 69.29, t: 31.25, b: 85.33, bodyT: 72.4 },
   };
 
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');

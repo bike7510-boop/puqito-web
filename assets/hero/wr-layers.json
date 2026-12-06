@@ -43,25 +43,25 @@
    ]
   },
   "navy-crossbody": {
-   "x": 787,
+   "x": 889,
    "y": 349,
-   "w": 1014,
+   "w": 941,
    "h": 803,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-navy-crossbody-bag.webp?v=f302c924",
-    "x": 1014,
+    "src": "assets/hero/wr-navy-crossbody-bag.webp?v=e61e463a",
+    "x": 1113,
     "y": 360,
-    "w": 391,
-    "h": 649
+    "w": 324,
+    "h": 641
    },
    "shade": {
-    "src": "assets/hero/wr-navy-crossbody-shade.webp?v=43131975",
-    "x": 787,
+    "src": "assets/hero/wr-navy-crossbody-shade.webp?v=5e31c3a3",
+    "x": 889,
     "y": 349,
-    "w": 1014,
+    "w": 941,
     "h": 803
    },
    "pivot": [

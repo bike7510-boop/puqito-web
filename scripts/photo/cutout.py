@@ -28,6 +28,9 @@ ap.add_argument('--keep-holes', type=float, default=0.004)
 ap.add_argument('--bmax', type=float, default=10.0, help='Lab b* above this counts as floor (warm wood)')
 ap.add_argument('--cmin', type=float, default=12.0, help='min Lab chroma for yarn (drops white walls/windows)')
 ap.add_argument('--key', action='store_true', help='colour key instead of BiRefNet')
+ap.add_argument('--held', action='store_true',
+                help='bag held up by a hand (e.g. straps hanging from the fingers): keep only yarn-coloured '
+                     'pixels connected to the bag body and drop the hand and everything above it')
 ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'bags'))
 a = ap.parse_args()
 
@@ -48,6 +51,38 @@ if not a.key:
     keep = (lbl == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA]))
     matte *= cv2.dilate(keep.astype(np.uint8), np.ones((9, 9), np.uint8))
     m = (matte > 0.5).astype(np.uint8)
+    if a.held:
+        # yarn colour = median of the lower half of the matte (the bag body)
+        ys_, xs_ = np.where(m > 0)
+        low = ys_ > np.percentile(ys_, 60)
+        ref = np.median(lab[ys_[low], xs_[low]], 0)
+        d = np.linalg.norm(lab - ref, axis=-1)
+        yarnish = ((d < 38) & (m > 0)).astype(np.uint8)
+        n, lbl, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(yarnish, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+        body = (lbl == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+        # small holes inside (label, stitch gaps) back in; the strap loop stays open
+        inv = 1 - body
+        n, lbl, st, _ = cv2.connectedComponentsWithStats(inv)
+        border = set(np.unique(np.concatenate([lbl[0], lbl[-1], lbl[:, 0], lbl[:, -1]])))
+        for k in range(1, n):
+            if k not in border and st[k, cv2.CC_STAT_AREA] < a.keep_holes * H * W:
+                body[lbl == k] = 1
+        # the hand: skin-coloured pixels; cut everything above its lowest row near the straps
+        skin = ((lab[..., 1] - 128 > 8) & (lab[..., 2] - 128 > 8) & (L > 110) & (m > 0)).astype(np.uint8)
+        skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+        bys, bxs = np.where(body > 0)
+        top = bys.min()
+        near = skin[:, max(0, bxs.min()):bxs.max() + 1]
+        sy = np.where(near.any(1))[0]
+        cut = int(sy.max()) + 6 if len(sy) else top
+        body[:cut] = 0
+        print('held: yarn ref Lab', ref.round(1), 'cut above row', cut)
+        # edges from the matte; the yarn mask only decides WHICH part of the matte is the bag
+        region = cv2.dilate(body, np.ones((131, 131), np.uint8))
+        region[:cut] = 0
+        matte = matte * region.astype(np.float32)
+        body = (matte > 0.5).astype(np.uint8)
+        m = body
 else:
     m = ((B < a.bmax) & (np.hypot(A, B) > a.cmin)).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
