@@ -52,6 +52,7 @@ Use FTP to upload to your Shoptet account:
 │  ├─ pages.js
 │  ├─ wardrobe.js
 │  ├─ cart.js
+│  ├─ rail.js
 │  └─ craft.js
 └─ assets/
    ├─ logo/
@@ -93,6 +94,7 @@ tint images, label masks, and wardrobe manifest and layers from the directory ab
 ### 6. Add Scripts to Footer
 In Appearance & Content → Editor → HTML Code → Footer, add these scripts in order.
 `wardrobe.js` uses the product detail and page router to wire the bag buttons and hero CTAs.
+`rail.js` (the phone hero, ≤780px) needs `a11y.js`, `hero.js` and `cart.js` loaded before it.
 Shoptet limits this footer field to 8,192 characters, so link to the uploaded scripts.
 [Shoptet HTML code fields](https://podpora.shoptet.cz/html-kody/)
 
@@ -105,6 +107,7 @@ Shoptet limits this footer field to 8,192 characters, so link to the uploaded sc
 <script src="/user/documents/puqito/js/pages.js"></script>
 <script src="/user/documents/puqito/js/wardrobe.js"></script>
 <script src="/user/documents/puqito/js/cart.js"></script>
+<script src="/user/documents/puqito/js/rail.js"></script>
 <script src="/user/documents/puqito/js/craft.js"></script>
 ```
 
@@ -173,7 +176,7 @@ right variant and amount.
 - [ ] Upload CSS/JS/assets via FTP to `/user/documents/puqito/`
 - [ ] Add stylesheet link to Shoptet header
 - [ ] Embed HTML block on homepage (update image paths)
-- [ ] Add JS scripts to Shoptet footer, with `wardrobe.js` after `pages.js`
+- [ ] Add JS scripts to Shoptet footer, with `wardrobe.js` after `pages.js` and `rail.js` after `cart.js`
 - [ ] Test locally with `python3 -m http.server 8080`
 - [ ] Test checkout flow with a real Shoptet order
 - [ ] Verify cart persists across page reloads

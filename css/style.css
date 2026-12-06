@@ -769,3 +769,99 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
   #puqito .faq-q svg{transition:none}
   #puqito .drop .menu{transform:none;transition:opacity .15s ease,visibility .15s}
 }
+
+/* ---------- phone hero: the swipeable rail (js/rail.js) ----------
+   Only ≤780px, and only once rail.js has built it (#hero.rail-on) — otherwise the old strip stays. */
+#puqito .wr-rail{display:none}
+#puqito .rl-sheet-wrap{display:none}
+@media(max-width:780px){
+  #puqito #hero.rail-on{background:radial-gradient(120% 70% at 50% 34%,#F1E6D3 0%,var(--bg) 55%,#DFCFB4 100%)}
+  #puqito #hero.rail-on .wr-scroll,#puqito #hero.rail-on .wr-pick{display:none}
+  #puqito #hero.rail-on .wr-copy{padding:16px 20px 4px}
+  /* the rail IS the shop on phones: drop the sub-line and the two buttons to give the bags the room
+     ("How they're made" stays in the menu) */
+  #puqito #hero.rail-on .wr-sub,#puqito #hero.rail-on .wr-ctas{display:none}
+  #puqito .wr-rail{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  #puqito .rl-stage{position:relative;flex:1 1 auto;min-height:150px}
+  #puqito .rl-rod{position:absolute;left:0;top:0;width:100%;height:80px;pointer-events:none;z-index:2;overflow:visible}
+  #puqito .rl-scroll{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+    scrollbar-width:none;overscroll-behavior-x:contain;z-index:1;outline:none}
+  #puqito .rl-scroll::-webkit-scrollbar{display:none}
+  #puqito .rl-pad{flex:0 0 calc(50% - var(--rl-slot,120px) / 2)}
+  #puqito .rl-slot{flex:0 0 var(--rl-slot,120px);height:100%;position:relative;scroll-snap-align:center;scroll-snap-stop:always;
+    border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit;font:inherit}
+  #puqito .rl-slot:focus-visible{outline:none}
+  #puqito .rl-slot:focus-visible .rl-hang{outline:2px solid var(--ink);outline-offset:6px;border-radius:12px}
+  #puqito .rl-along{position:absolute;left:0;top:var(--rl-rod,22px);will-change:transform}
+  #puqito .rl-hang{position:absolute;left:0;top:0;will-change:transform}
+  #puqito .rl-sprite{position:absolute;left:0;top:0;background-repeat:no-repeat;
+    filter:drop-shadow(10px 16px 12px rgba(59,42,29,.22)) drop-shadow(2px 3px 3px rgba(59,42,29,.18))}
+  #puqito .rl-tag{position:absolute;padding:4px 8px 4px 13px;border-radius:2px 6px 6px 2px;background:#F6EFE3;
+    font-size:10.5px;letter-spacing:.08em;font-weight:500;color:var(--ink);white-space:nowrap;
+    box-shadow:0 6px 14px rgba(59,42,29,.18),0 1px 3px rgba(59,42,29,.14);transform-origin:0 50%;transform:rotate(9deg)}
+  #puqito .rl-tag::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#D8CEC1;box-shadow:inset 0 1px 1px rgba(59,42,29,.45)}
+  #puqito .rl-tag::after{content:"";position:absolute;right:100%;top:50%;width:14px;height:1px;background:rgba(59,42,29,.5);transform-origin:100% 50%;transform:rotate(-24deg)}
+  #puqito .rl-hint{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:3;pointer-events:none;
+    font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;
+    padding:6px 12px;border-radius:100px;background:rgba(242,232,215,.7);backdrop-filter:blur(4px);transition:opacity .5s}
+  #puqito .rl-hint.rl-off{opacity:0}
+  #puqito .rl-cap{flex:0 0 auto;padding:8px 20px max(14px,env(safe-area-inset-bottom,0px));text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #puqito .rl-dots{display:flex;gap:4px;margin-bottom:4px}
+  #puqito .rl-dots button{width:22px;height:22px;padding:0;border:0;background:none;position:relative;cursor:pointer}
+  #puqito .rl-dots button::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);border-radius:4px;
+    background:rgba(59,42,29,.22);transition:width .3s,background .3s}
+  #puqito .rl-dots button[aria-current="true"]::before{width:20px;background:var(--ink)}
+  #puqito .rl-dots button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:6px}
+  #puqito .rl-name{font-family:"Cormorant Garamond",serif;font-size:28px;line-height:1;color:var(--ink)}
+  #puqito .rl-cue{font-size:13px;color:var(--ink-soft)}
+  #puqito .rl-price{font-size:12px;letter-spacing:.14em;color:var(--ink)}
+  #puqito .rl-cta{margin-top:6px;min-height:44px}
+  #puqito .rl-swap{transition:opacity .2s,transform .3s}
+  #puqito .rl-cap.rl-changing .rl-swap{opacity:0;transform:translateY(4px)}
+
+  /* bottom sheet */
+  #puqito .rl-sheet-wrap{display:block;position:fixed;inset:0;z-index:60}
+  #puqito .rl-sheet-wrap[hidden]{display:none}
+  #puqito .rl-scrim{position:absolute;inset:0;background:rgba(40,28,18,.38);opacity:0;transition:opacity .3s}
+  #puqito .rl-sheet{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);
+    border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(40,28,18,.25);
+    padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));
+    transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+  #puqito .rl-open .rl-scrim{opacity:1}
+  #puqito .rl-open .rl-sheet{transform:translateY(var(--rl-drag,0px))}
+  #puqito .rl-sheet.rl-dragging{transition:none}
+  #puqito .rl-sheet button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  #puqito .rl-grab{display:block;margin:0 auto 6px;width:56px;height:24px;border:0;background:none;padding:0;touch-action:none;cursor:grab}
+  #puqito .rl-grab::before{content:"";display:block;margin:9px auto;width:40px;height:4px;border-radius:2px;background:rgba(59,42,29,.25)}
+  #puqito .rl-x{position:absolute;top:12px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+  #puqito .rl-s-top{display:flex;gap:14px;align-items:center;padding-right:44px}
+  #puqito .rl-s-img{position:relative;width:108px;height:120px;flex:0 0 auto;border-radius:14px;background:#EADFCB;overflow:hidden}
+  #puqito .rl-s-img img{position:absolute;inset:0;width:100%;height:100%;padding:8px;object-fit:contain}
+  #puqito .rl-s-name{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:28px;line-height:1;margin:0}
+  #puqito .rl-s-cue{font-size:12.5px;color:var(--ink-soft);margin:6px 0 8px}
+  #puqito .rl-s-price{font-size:15px;font-weight:500;letter-spacing:.04em}
+  #puqito .rl-lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  #puqito .rl-lbl b{font-weight:500;letter-spacing:.04em;text-transform:none;font-size:12px;color:var(--ink)}
+  #puqito .rl-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #puqito .rl-sizes button{appearance:none;border:1px solid var(--line);background:none;border-radius:12px;padding:10px 4px;color:var(--ink);font:inherit;min-height:56px;cursor:pointer}
+  #puqito .rl-sizes button b{display:block;font-size:15px;font-weight:500}
+  #puqito .rl-sizes button span{display:block;font-size:10.5px;color:var(--ink-soft);margin-top:2px}
+  #puqito .rl-sizes button[aria-checked="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+  #puqito .rl-sizes button[aria-checked="true"] span{color:rgba(242,232,215,.8)}
+  #puqito .rl-swatches{display:flex;flex-wrap:wrap;gap:8px}
+  #puqito .rl-swatches button{width:34px;height:34px;border-radius:50%;border:2px solid var(--paper);padding:0;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+  #puqito .rl-swatches button[aria-checked="true"]{box-shadow:0 0 0 2px var(--ink)}
+  #puqito .rl-add{margin-top:20px;width:100%;appearance:none;border:0;border-radius:100px;background:var(--brown);color:var(--paper);cursor:pointer;
+    font:500 12px/1 "Satoshi",system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;min-height:52px;transition:background .3s}
+  #puqito .rl-add.rl-done{background:#4E6B4A}
+  #puqito .rl-more{display:block;margin:10px auto 0;padding:10px 14px;border:0;background:none;font:inherit;font-size:13px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+}
+@media(max-width:780px) and (prefers-reduced-motion:reduce){
+  #puqito .rl-sheet,#puqito .rl-scrim,#puqito .rl-swap,#puqito .rl-dots button::before,#puqito .rl-hint{transition:none}
+}
+/* short phones (iPhone SE & co.): the tagline goes, name + price stay — keeps the CTA clear of the first-visit notice */
+@media(max-width:780px) and (max-height:620px){
+  #puqito .rl-cue{display:none}
+  #puqito .rl-name{font-size:25px}
+  #puqito .rl-dots{margin-bottom:0}
+}
