@@ -11,128 +11,66 @@
   "h": 803
  },
  "bags": {
-  "mocha-crossbody": {
-   "x": 250,
+  "plum-hobo": {
+   "x": 350,
    "y": 349,
-   "w": 668,
+   "w": 830,
+   "h": 627,
+   "frames": 25,
+   "range": 36.0,
+   "cols": 5,
+   "bag": {
+    "src": "assets/hero/wr-plum-hobo-bag.webp?v=4c6cca34",
+    "x": 496,
+    "y": 360,
+    "w": 369,
+    "h": 418
+   },
+   "shade": {
+    "src": "assets/hero/wr-plum-hobo-shade.webp?v=485db163",
+    "x": 350,
+    "y": 349,
+    "w": 830,
+    "h": 627
+   },
+   "pivot": [
+    700.0,
+    365.0
+   ],
+   "shadowPivot": [
+    829.5,
+    503.6
+   ]
+  },
+  "navy-crossbody": {
+   "x": 787,
+   "y": 349,
+   "w": 1014,
    "h": 803,
    "frames": 25,
    "range": 36.0,
    "cols": 5,
    "bag": {
-    "src": "assets/hero/wr-mocha-crossbody-bag.webp?v=a744e492",
-    "x": 348,
+    "src": "assets/hero/wr-navy-crossbody-bag.webp?v=f302c924",
+    "x": 1014,
     "y": 360,
-    "w": 255,
-    "h": 663
+    "w": 391,
+    "h": 649
    },
    "shade": {
-    "src": "assets/hero/wr-mocha-crossbody-shade.webp?v=afe1df51",
-    "x": 250,
+    "src": "assets/hero/wr-navy-crossbody-shade.webp?v=43131975",
+    "x": 787,
     "y": 349,
-    "w": 668,
+    "w": 1014,
     "h": 803
    },
    "pivot": [
-    491.45,
-    365.83
+    1300.0,
+    365.0
    ],
    "shadowPivot": [
-    675.79,
-    504.43
-   ]
-  },
-  "red-crossbody": {
-   "x": 636,
-   "y": 349,
-   "w": 664,
-   "h": 803,
-   "frames": 25,
-   "range": 36.0,
-   "cols": 5,
-   "bag": {
-    "src": "assets/hero/wr-red-crossbody-bag.webp?v=03545023",
-    "x": 733,
-    "y": 360,
-    "w": 257,
-    "h": 641
-   },
-   "shade": {
-    "src": "assets/hero/wr-red-crossbody-shade.webp?v=ba0fa084",
-    "x": 636,
-    "y": 349,
-    "w": 664,
-    "h": 803
-   },
-   "pivot": [
-    853.0,
-    365.83
-   ],
-   "shadowPivot": [
-    1009.54,
-    504.43
-   ]
-  },
-  "navy-bucket": {
-   "x": 989,
-   "y": 349,
-   "w": 638,
-   "h": 674,
-   "frames": 25,
-   "range": 36.0,
-   "cols": 5,
-   "bag": {
-    "src": "assets/hero/wr-navy-bucket-bag.webp?v=cbc7d963",
-    "x": 1065,
-    "y": 360,
-    "w": 271,
-    "h": 475
-   },
-   "shade": {
-    "src": "assets/hero/wr-navy-bucket-shade.webp?v=bb3703de",
-    "x": 989,
-    "y": 349,
-    "w": 638,
-    "h": 674
-   },
-   "pivot": [
-    1204.77,
-    365.83
-   ],
-   "shadowPivot": [
-    1334.28,
-    504.43
-   ]
-  },
-  "denim-bucket": {
-   "x": 1345,
-   "y": 349,
-   "w": 646,
-   "h": 683,
-   "frames": 25,
-   "range": 36.0,
-   "cols": 5,
-   "bag": {
-    "src": "assets/hero/wr-denim-bucket-bag.webp?v=7e05d068",
-    "x": 1421,
-    "y": 360,
-    "w": 279,
-    "h": 487
-   },
-   "shade": {
-    "src": "assets/hero/wr-denim-bucket-shade.webp?v=116ccdc6",
-    "x": 1345,
-    "y": 349,
-    "w": 646,
-    "h": 683
-   },
-   "pivot": [
-    1551.66,
-    365.83
-   ],
-   "shadowPivot": [
-    1654.5,
-    504.43
+    1429.5,
+    503.6
    ]
   }
  }

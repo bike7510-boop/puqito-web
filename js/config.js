@@ -52,138 +52,52 @@ PUQITO.bagText = (bag, key) => {
 
 // TODO: Check what fits in each size with real items. The whatFits copy is provisional.
 PUQITO.bags = [
+  /* CONCEPT (branch concept/real-photos): the two bags the owner has photographed, cut out of
+     the phone photos with scripts/photo/cutout.py (BiRefNet matte, runs locally). Other colours
+     are recoloured in the browser from the -grey copy. Names, prices, sizes and stitch/strap
+     texts are placeholders until the owner confirms them — see TODO(owner). */
   {
-    id:   'mocha-crossbody',
-    name: 'Mocha Crossbody',
-    eur:  68,
-    image:'assets/bags/mocha.webp?v=3',
-    originalHex:'#987868',
-    tint: 'assets/bags/mocha-grey.webp?v=3',
-    labelMask: 'assets/bags/mocha-label.png?v=1',   // where the woven label shows: the tint leaves it cream
-    dimBox:{ left:0.0149, right:0.9851, top:0.655, bottom:0.9854 },
-    shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
-    desc: 'Your everyday companion. Goes from morning coffee to evening plans without overthinking it. The warm mocha tone works with everything — and gets better with every wear.',
-    dims: { S:'20 × 16 × 7 cm', M:'24 × 19 × 8 cm', L:'28 × 22 × 10 cm' },
-    material: '100% natural cotton yarn · adjustable strap',
-    stitching: 'Twisted',
-    stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
-    strap: 'Adjustable crossbody',
-    strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
-    shopCue: 'Everyday crossbody',
-    whatFits: 'Phone, wallet, keys, sunglasses',
+    id:   'plum-hobo',
+    name: 'Plum Hobo',                 // TODO(owner): product name
+    eur:  72,                          // TODO(owner): price
+    image:'assets/bags/plum-knot.webp?v=2',
+    originalHex:'#41213C',
+    tint: 'assets/bags/plum-knot-grey.webp?v=2',
+    labelMask: 'assets/bags/plum-knot-label.png?v=2',
+    dimBox:{ left:0.0574, right:0.9426, top:0.175, bottom:0.9 },
+    shoptetCodes: {},
+    desc: 'A soft, rounded bag with the handle crocheted into the body. Small enough to carry in the hand, roomy enough for the day’s essentials.',
+    dims: { M:'21 × 21 cm' },          // measured on the photographed bag (height 21 cm); TODO(owner): depth, S/L
+    material: 'Cotton t-shirt yarn',
+    shopCue: 'Carry it by hand',
+    whatFits: 'Phone, wallet, keys',
     t: {
-      sk: {
-        desc: "Tvoja každodenná spoločníčka. Od rannej kávy po večerné plány bez rozmýšľania. Teplý mocha odtieň sa hodí ku všetkému — a s každým nosením je krajšia.",
-        material: "100 % prírodná bavlnená priadza · nastaviteľný popruh",
-        shopCue: 'Crossbody na každý deň',
-        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare',
-      },
-      cz: {
-        desc: "Tvoje každodenní parťačka. Od ranní kávy po večerní plány bez přemýšlení. Teplý mocha odstín se hodí ke všemu — a s každým nošením je hezčí.",
-        material: "100 % přírodní bavlněná příze · nastavitelný popruh",
-        shopCue: 'Crossbody na každý den',
-        whatFits: 'Mobil, peněženka, klíče, sluneční brýle',
-      },
+      sk: { desc: 'Mäkká oblá kabelka s uchom uháčkovaným priamo v tele. Dosť malá, aby si ju nosila v ruke, a dosť priestranná na všetko, čo cez deň potrebuješ.',
+            material: 'Bavlnená tričkovina', shopCue: 'Do ruky', whatFits: 'Mobil, peňaženka, kľúče' },
+      cz: { desc: 'Měkká oblá kabelka s uchem uháčkovaným přímo v těle. Dost malá, abys ji nosila v ruce, a dost prostorná na všechno, co přes den potřebuješ.',
+            material: 'Bavlněná trikovina', shopCue: 'Do ruky', whatFits: 'Mobil, peněženka, klíče' },
     },
   },
   {
-    id:   'red-crossbody',
-    name: 'Red Crossbody',
-    eur:  68,
-    image:'assets/bags/red.webp?v=3',
-    originalHex:'#C83838',
-    tint: 'assets/bags/red-grey.webp?v=3',
-    labelMask: 'assets/bags/red-label.png?v=1',   // where the woven label shows: the tint leaves it cream
-    dimBox:{ left:0.0147, right:0.9853, top:0.6324, bottom:0.9854 },
-    shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
-    desc: 'For days you want to be noticed — without trying too hard. The same crossbody silhouette, in a shade that makes the rest of the outfit irrelevant.',
-    dims: { S:'20 × 16 × 7 cm', M:'24 × 19 × 8 cm', L:'28 × 22 × 10 cm' },
-    material: '100% natural cotton yarn · adjustable strap',
-    stitching: 'Twisted',
-    stitchingDesc: 'Twisted stitches create a dense, rope-like texture with a structured look. Each stitch is worked through the back loop and twisted, giving the fabric exceptional durability and a distinctive raised pattern.',
-    strap: 'Adjustable crossbody',
-    strapDesc: 'Fully adjustable strap worn across the body. Distributes weight evenly — hands-free all day.',
-    shopCue: 'A pop of red',
-    whatFits: 'Phone, wallet, keys, sunglasses',
+    id:   'navy-crossbody',
+    name: 'Navy Crossbody',            // TODO(owner): product name
+    eur:  68,                          // TODO(owner): price
+    image:'assets/bags/navy-crossbody.webp?v=2',
+    originalHex:'#142444',
+    tint: 'assets/bags/navy-crossbody-grey.webp?v=2',
+    labelMask: 'assets/bags/navy-crossbody-label.png?v=2',
+    dimBox:{ left:0.0571, right:0.9481, top:0.675, bottom:0.9608 },
+    shoptetCodes: {},
+    desc: 'A slim crossbody on two crocheted cords. Hands free, close to the body, easy with everything.',
+    // TODO(owner): dims, stitch, strap
+    material: 'Cotton t-shirt yarn',
+    shopCue: 'Hands-free',
+    whatFits: 'Phone, wallet, keys',
     t: {
-      sk: {
-        desc: "Na dni, keď chceš byť videná — bez veľkej námahy. Rovnaká crossbody silueta v odtieni, vedľa ktorého je zvyšok outfitu vedľajší.",
-        material: "100 % prírodná bavlnená priadza · nastaviteľný popruh",
-        shopCue: 'Keď máš chuť na červenú',
-        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare',
-      },
-      cz: {
-        desc: "Na dny, kdy chceš být vidět — bez velké snahy. Stejná crossbody silueta v odstínu, vedle kterého je zbytek outfitu vedlejší.",
-        material: "100 % přírodní bavlněná příze · nastavitelný popruh",
-        shopCue: 'Když máš chuť na červenou',
-        whatFits: 'Mobil, peněženka, klíče, sluneční brýle',
-      },
-    },
-  },
-  {
-    id:   'navy-bucket',
-    name: 'Navy Bucket',
-    eur:  78,
-    image:'assets/bags/navy.webp?v=3',
-    originalHex:'#384868',
-    tint: 'assets/bags/navy-grey.webp?v=3',
-    dimBox:{ left:0.0146, right:0.9854, top:0.3686, bottom:0.9854 },
-    shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
-    desc: 'Deep, grounded, effortlessly put-together. Holds more than you expect and keeps its shape all day. A bag for people who know what they like.',
-    dims: { S:'22 × 20 × 10 cm', M:'26 × 24 × 12 cm', L:'30 × 28 × 14 cm' },
-    material: '100% natural cotton yarn · drawstring closure',
-    stitching: 'Back loop',
-    stitchingDesc: 'Working only into the back loop creates a ribbed, elastic texture with a clean horizontal line on the surface. Lightweight and flexible — perfect for bags that need to move with you.',
-    strap: 'Drawstring',
-    strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
-    shopCue: 'Roomier carry',
-    whatFits: 'Phone, wallet, keys, sunglasses, A5 notebook, water bottle',
-    t: {
-      sk: {
-        desc: "Hlboká, pokojná a bez námahy upravená. Zmestí sa do nej viac, než čakáš, a celý deň drží tvar. Kabelka pre tých, čo vedia, čo chcú.",
-        material: "100 % prírodná bavlnená priadza · sťahovacia šnúrka",
-        shopCue: 'Zmestí sa ti viac',
-        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare, zápisník A5, fľaša na vodu',
-      },
-      cz: {
-        desc: "Hluboká, klidná a bez námahy upravená. Vejde se do ní víc, než čekáš, a celý den drží tvar. Kabelka pro ty, kdo vědí, co chtějí.",
-        material: "100 % přírodní bavlněná příze · stahovací šňůrka",
-        shopCue: 'Vejde se ti víc',
-        whatFits: 'Mobil, peněženka, klíče, sluneční brýle, zápisník A5, láhev na vodu',
-      },
-    },
-  },
-  {
-    id:   'denim-bucket',
-    name: 'Denim Bucket',
-    eur:  76,
-    image:'assets/bags/denim.webp?v=3',
-    originalHex:'#7898B8',
-    tint: 'assets/bags/denim-grey.webp?v=3',
-    dimBox:{ left:0.0144, right:0.9856, top:0.3704, bottom:0.9854 },
-    shoptetCodes: {},   // Shoptet product codes per size[/colour] — see PUQITO.shoptetCode below
-    desc: 'Soft denim tones, structured bucket silhouette. Relaxed enough for weekends, refined enough for everything else. The bag you reach for without thinking.',
-    dims: { S:'22 × 20 × 10 cm', M:'26 × 24 × 12 cm', L:'30 × 28 × 14 cm' },
-    material: '100% natural cotton yarn · drawstring closure',
-    stitching: 'Classy',
-    stitchingDesc: 'Our signature stitch. Clean, even rows with a polished, refined surface. The classy stitch is the most versatile — it lets the yarn colour shine without distraction.',
-    strap: 'Drawstring',
-    strapDesc: 'Cotton cord that cinches the bag opening securely. Pull to close, loosen to access — simple and reliable.',
-    shopCue: 'Room for weekend plans',
-    whatFits: 'Phone, wallet, keys, sunglasses, A5 notebook, water bottle',
-    t: {
-      sk: {
-        desc: "Jemné denimové tóny, pevná silueta vaku. Dosť uvoľnená na víkendy, dosť elegantná na všetko ostatné. Kabelka, po ktorej siahneš bez rozmýšľania.",
-        material: "100 % prírodná bavlnená priadza · sťahovacia šnúrka",
-        shopCue: 'Na tvoje víkendové plány',
-        whatFits: 'Mobil, peňaženka, kľúče, slnečné okuliare, zápisník A5, fľaša na vodu',
-      },
-      cz: {
-        desc: "Jemné denimové tóny, pevná silueta vaku. Dost uvolněná na víkendy, dost elegantní na všechno ostatní. Kabelka, po které sáhneš bez přemýšlení.",
-        material: "100 % přírodní bavlněná příze · stahovací šňůrka",
-        shopCue: 'Na tvoje víkendové plány',
-        whatFits: 'Mobil, peněženka, klíče, sluneční brýle, zápisník A5, láhev na vodu',
-      },
+      sk: { desc: 'Úzka crossbody kabelka na dvoch háčkovaných šnúrach. Voľné ruky, blízko tela a hodí sa ku všetkému.',
+            material: 'Bavlnená tričkovina', shopCue: 'Voľné ruky', whatFits: 'Mobil, peňaženka, kľúče' },
+      cz: { desc: 'Úzká crossbody kabelka na dvou háčkovaných šňůrách. Volné ruce, blízko těla a hodí se ke všemu.',
+            material: 'Bavlněná trikovina', shopCue: 'Volné ruce', whatFits: 'Mobil, peněženka, klíče' },
     },
   },
   // Add more bags here. shoptetCodes: Shoptet admin → Products → product/variant "Code" column.

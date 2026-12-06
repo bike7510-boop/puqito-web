@@ -152,6 +152,8 @@
     // per-bag stitch & strap circles
     const stitchEl=$('d-stitch-val'); if(stitchEl) stitchEl.textContent=C.bagText(b,'stitching');
     const strapEl=$('d-strap-val');   if(strapEl)  strapEl.textContent=C.bagText(b,'strap');
+    // a bag without confirmed stitch/strap info shows no empty badge
+    [['d-stitch-circle','stitching'],['d-strap-circle','strap']].forEach(([id,k])=>{ const g=$(id)?.closest('.d-attr-group'); if(g) g.hidden=!C.bagText(b,k); });
     if (attrOpener) renderAttr();
     // selected yarn colour, named next to the label
     const yn=$('d-yarnname'); if(yn) yn.textContent=C.tr(COLORS[colorSel],'name');

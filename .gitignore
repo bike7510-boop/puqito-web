@@ -7,3 +7,6 @@ logs/
 .playwright-mcp/
 *.blend1
 .vercel
+
+# owner reference photos/video for render look-dev (large, private)
+assets/3d/src/reference/puqito/

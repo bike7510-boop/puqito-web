@@ -19,11 +19,10 @@
      scripts/blender-wardrobe-scene.py and update these whenever the scene changes.
        l/r/t/b  hook + bag (the clickable area)
        bodyT    top of the bag body (where the tag hangs) */
+  /* CONCEPT: photo cut-outs hung on the rail by scripts/photo/make-photo-hero.py (it prints these). */
   const SPOTS = {
-    'mocha-crossbody': { l: 17.59, r: 29.11, t: 31.3, b: 87.85, bodyT: 69.83 },
-    'red-crossbody':   { l: 35.83, r: 48.24, t: 31.3, b: 85.98, bodyT: 67.63 },
-    'navy-bucket':     { l: 52.12, r: 65.19, t: 31.3, b: 71.88, bodyT: 49.39 },
-    'denim-bucket':    { l: 69.75, r: 82.49, t: 31.3, b: 72.86, bodyT: 49.48 },
+    'plum-hobo':      { l: 25.24, r: 41.16, t: 31.25, b: 65.62, bodyT: 40.36 },
+    'navy-crossbody': { l: 50.49, r: 67.58, t: 31.25, b: 85.76, bodyT: 70.4 },
   };
 
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');

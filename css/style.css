@@ -193,6 +193,7 @@ html.pq-standalone body{overflow:hidden;background:var(--bg,#E9DCC6)}
 #puqito #detail .dmat b{color:var(--ink)}
 #puqito #detail .d-attrs{position:absolute;left:16px;top:28px;display:flex;flex-direction:column;gap:16px}
 #puqito #detail .d-attr-group{display:flex;flex-direction:column;align-items:center;gap:6px}
+#puqito #detail .d-attr-group[hidden]{display:none}
 #puqito #detail .d-attr-label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 #puqito #detail .d-attr-circle{width:68px;height:68px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;padding:6px;text-align:center;cursor:pointer;transition:border-color .2s,box-shadow .2s;font-family:inherit}
 #puqito #detail .d-attr-circle:hover{border-color:var(--brown);box-shadow:0 2px 12px rgba(59,42,29,.12)}
