@@ -24,7 +24,7 @@ import bmesh
 import bpy
 from mathutils import Vector, noise
 
-REPO = os.environ.get('PUQITO_REPO', (os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if '__file__' in globals() else os.path.expanduser('~/Developer/puqito-web')))
+REPO = os.environ.get('PUQITO_REPO', next((d for d in ([os.path.dirname(os.path.dirname(os.path.abspath(__file__)))] if '__file__' in globals() else []) + [os.getcwd(), os.path.expanduser('~/Developer/puqito-web')] if os.path.exists(os.path.join(d, 'scripts/blender-navy-bucket.py'))), os.path.expanduser('~/Developer/puqito-web')))
 TEX_DIR = os.path.join(REPO, 'assets/3d/src/textures/')
 
 W, HH, D = 0.26, 0.24, 0.12            # M size, metres

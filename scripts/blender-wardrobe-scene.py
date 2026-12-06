@@ -18,7 +18,7 @@ import bmesh
 import bpy
 from mathutils import Vector, noise
 
-REPO = os.environ.get('PUQITO_REPO', (os.path.dirname(os.path.dirname(os.path.abspath(__file__))) if '__file__' in globals() else os.path.expanduser('~/Developer/puqito-web')))
+REPO = os.environ.get('PUQITO_REPO', next((d for d in ([os.path.dirname(os.path.dirname(os.path.abspath(__file__)))] if '__file__' in globals() else []) + [os.getcwd(), os.path.expanduser('~/Developer/puqito-web')] if os.path.exists(os.path.join(d, 'scripts/blender-navy-bucket.py'))), os.path.expanduser('~/Developer/puqito-web')))
 BAG_SRC = open(os.path.join(REPO, 'scripts/blender-navy-bucket.py')).read().replace('\nbuild_all()\n', '\n')
 
 # ───────────── layout (metres, Blender Z up, camera looks along +Y at the wall) ─────────────
